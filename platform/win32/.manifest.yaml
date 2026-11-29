@@ -1,0 +1,341 @@
+# yaml-language-server: $schema=../.manifest.schema.json
+# cspell:disable
+# Windows manifest, consumed by `../bootstrap.nu`.
+# Field documentation lives in `../.manifest.schema.json`.
+
+platform: windows
+shell: [powershell, -NoProfile, -Command]
+path: [~/scoop/shims]
+config: ~/AppData/Roaming
+bin: ~/.local/bin
+
+systems:
+  windows:
+    managers: [scoop, winget, powershell]
+
+managers:
+  scoop:
+    check: if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) { exit 1 }
+    setup: |
+      Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+      Invoke-Expression "& { $(Invoke-RestMethod get.scoop.sh) } -RunAsAdmin"
+      scoop install git
+    install: scoop install {pkgs}; exit $LASTEXITCODE
+    repos:
+      extras:
+        check: if ((scoop bucket list).Name -notcontains 'extras') { exit 1 }
+        run: scoop bucket add extras
+      games:
+        check: if ((scoop bucket list).Name -notcontains 'games') { exit 1 }
+        run: scoop bucket add games
+      nerd-fonts:
+        check: if ((scoop bucket list).Name -notcontains 'nerd-fonts') { exit 1 }
+        run: scoop bucket add nerd-fonts
+      sysinternals:
+        check: if ((scoop bucket list).Name -notcontains 'sysinternals') { exit 1 }
+        run: scoop bucket add sysinternals
+      versions:
+        check: if ((scoop bucket list).Name -notcontains 'versions') { exit 1 }
+        run: scoop bucket add versions
+
+  winget:
+    check: if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { exit 1 }
+    install: winget install --id {pkg} --exact --silent --accept-source-agreements --accept-package-agreements; exit $LASTEXITCODE
+
+  # entries are powershell commands: `powershell: <command>` or `powershell: { run, check? }`
+  powershell: {}
+
+packages:
+  # base
+  7zip:
+    scoop: true
+  coreutils:
+    scoop: true
+  curl:
+    scoop: true
+  git:
+    scoop: true
+  gh:
+    scoop: true
+    hooks:
+      post: gh config set editor nvim
+  gow:
+    scoop: true
+  innounp:
+    scoop: true
+  openssh:
+    scoop: true
+  unar:
+    scoop: true
+
+  # languages
+  mingw-winlibs:
+    scoop: { repo: versions }
+  ninja:
+    scoop: true
+  nsis:
+    scoop: { repo: extras }
+  uv:
+    scoop: true
+
+  # system
+  autohidemousecursor:
+    powershell:
+      check: if (-not (Test-Path 'C:\Program Files\AutoHideMouseCursor\AutoHideMouseCursor_x64.exe')) { exit 1 }
+      run: |
+        $zip = Join-Path $env:TEMP 'AutoHideMouseCursor.zip'
+        Invoke-WebRequest -UseBasicParsing https://www.softwareok.com/Download/AutoHideMouseCursor_x64.zip -OutFile $zip
+        Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', "Expand-Archive -Force '$zip' 'C:\Program Files\AutoHideMouseCursor'"
+        Remove-Item $zip
+        if (-not (Test-Path 'C:\Program Files\AutoHideMouseCursor\AutoHideMouseCursor_x64.exe')) { exit 1 }
+  dark:
+    scoop: true
+  dependencies:
+    scoop: { repo: extras }
+  eartrumpet:
+    scoop: { repo: extras }
+  handle:
+    scoop: { repo: sysinternals }
+  hidevolumeosd:
+    winget:
+      name: Venturi.HideVolumeOSD
+      check: if (-not (Test-Path 'C:\Program Files (x86)\HideVolumeOSD\HideVolumeOSD.exe')) { exit 1 }
+  modernflyouts:
+    scoop: { repo: extras }
+  msi-afterburner:
+    winget:
+      name: Guru3D.Afterburner
+      check: if (-not (Test-Path 'C:\Program Files (x86)\MSI Afterburner\MSIAfterburner.exe')) { exit 1 }
+  nircmd:
+    scoop: true
+  nsudo:
+    scoop: { repo: extras }
+  ntop:
+    scoop: true
+  powertoys:
+    scoop: { repo: extras }
+  privatezilla:
+    scoop: { repo: extras }
+  puretext:
+    powershell:
+      check: if (-not (Test-Path 'C:\Program Files\PureText\PureText.exe')) { exit 1 }
+      run: |
+        $zip = Join-Path $env:TEMP 'PureText.zip'
+        Invoke-WebRequest -UseBasicParsing https://stevemiller.net/downloads/puretext_6.2_64-bit.zip -OutFile $zip
+        Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', "Expand-Archive -Force '$zip' 'C:\Program Files\PureText'"
+        Remove-Item $zip
+        if (-not (Test-Path 'C:\Program Files\PureText\PureText.exe')) { exit 1 }
+  rtss:
+    winget:
+      name: Guru3D.RTSS
+      check: if (-not (Test-Path 'C:\Program Files (x86)\RivaTuner Statistics Server\RTSS.exe')) { exit 1 }
+  sophiapp:
+    scoop: { repo: extras }
+  sysinternals-suite:
+    scoop: { repo: sysinternals }
+  taskbarx:
+    scoop: { repo: extras }
+  twinkle-tray:
+    scoop: { repo: extras }
+  wiztree:
+    scoop: { repo: extras }
+
+  # fonts
+  robotomono-nf:
+    scoop: { name: RobotoMono-NF, repo: nerd-fonts }
+
+  # terminal
+  wezterm:
+    scoop: { name: wezterm-nightly, repo: versions }
+  windows-terminal-preview:
+    scoop: { repo: versions }
+  nushell:
+    scoop: nu
+  oh-my-posh:
+    scoop: true
+
+  # cli
+  age:
+    scoop: { repo: extras }
+  aria2:
+    scoop: true
+  ast-grep:
+    scoop: true
+  bat:
+    scoop: true
+  bottom:
+    scoop: true
+  brename:
+    scoop: true
+  broot:
+    scoop: true
+  croc:
+    scoop: true
+  delta:
+    scoop: true
+  eza:
+    scoop: true
+  fd:
+    scoop: true
+  fzf:
+    scoop: true
+  pueue:
+    scoop: true
+  ripgrep:
+    scoop: true
+  scoop-search:
+    scoop: true
+  sd:
+    scoop: true
+  tealdeer:
+    scoop: true
+  tgpt:
+    scoop: https://raw.githubusercontent.com/aandrew-me/tgpt/main/tgpt.json
+  tokei:
+    scoop: true
+  ttyper:
+    scoop: true
+  yt-dlp:
+    scoop: true
+  zoxide:
+    scoop: true
+
+  # editors
+  neovim:
+    scoop: true
+
+  # documents
+  mupdf:
+    scoop: { repo: extras }
+  naps2:
+    scoop: { repo: extras }
+  pandoc:
+    scoop: true
+  pdftk:
+    scoop: true
+  pdftk-builder:
+    scoop: { repo: extras }
+
+  # media
+  ffmpeg:
+    scoop: true
+  mpv:
+    scoop: { repo: extras }
+  musikcube:
+    scoop: { repo: extras }
+  sox:
+    scoop: true
+  spicetify-cli:
+    scoop: true
+  spotx:
+    powershell: |
+      Invoke-Expression "& { $(Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/SpotX-Official/spotx-official.github.io/main/run.ps1') } -confirm_uninstall_ms_spoti -confirm_spoti_recomended_over -podcasts_off -block_update_on -start_spoti -new_theme -adsections_off -lyrics_stat spotify"
+  # after spotx, which (re)installs the spotify client it patches
+  spicetify-marketplace:
+    powershell: Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/spicetify/spicetify-marketplace/main/resources/install.ps1 | Invoke-Expression
+
+  # apps
+  google-drive:
+    winget:
+      name: Google.GoogleDrive
+      check: if (-not (Test-Path 'C:\Program Files\Google\Drive File Stream\launch.bat')) { exit 1 }
+  keepassxc:
+    scoop: { repo: extras }
+  paint.net:
+    scoop: { repo: extras }
+  qbittorrent:
+    scoop: { repo: extras }
+  telegram-desktop:
+    scoop: { name: telegram, repo: extras }
+
+  # games
+  heroic-games-launcher:
+    scoop: { repo: games }
+
+mounts:
+  # `true` mounts configs/<name> to <config>/<name>, a string is the target path
+
+  alacritty: true
+  broot: ~/AppData/Roaming/dystroy/broot
+  git:
+    check: |
+      if ((git config --global --get-all include.path) -notcontains '{source}/.gitconfig') {
+        exit 1
+      }
+    run: |
+      git config --global --add include.path '{source}/.gitconfig';
+      git -C '{repo}' config --local --replace-all include.path ../.gitconfig;
+      exit $LASTEXITCODE
+    undo: git config --global --fixed-value --unset-all include.path '{source}/.gitconfig'; exit $LASTEXITCODE
+  helix: true
+  kanata: true
+  keymapper: true
+  mpv: ~/scoop/persist/mpv/portable_config
+  musikcube: true
+  nushell: true
+  nvim: ~/AppData/Local/nvim
+  powershell:
+    check: |
+      if ((Get-Item $PROFILE -ErrorAction SilentlyContinue).Target -notcontains '{source}\profile.ps1') {
+        exit 1
+      }
+    run: |
+      New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null;
+      New-Item -ItemType SymbolicLink -Force -Path $PROFILE -Target '{source}\profile.ps1' | Out-Null
+    undo: Remove-Item $PROFILE
+  powertoys:
+    source: powertoys/keyboard-manager.json
+    target: ~/AppData/Local/Microsoft/PowerToys/Keyboard Manager/default.json
+  rio: ~/AppData/Local/rio
+  ttyper: true
+  wezterm: ~/.config/wezterm
+  windows-terminal:
+    source: windows-terminal/winterm.json
+    target: ~/scoop/persist/windows-terminal-preview/settings/settings.json
+    mode: copy
+
+tweaks:
+  # linked one by one into `bin`, paths are relative to this file
+  scripts: [local/bin]
+
+  registry:
+    disable-bing-search:
+      key: HKCU\Software\Microsoft\Windows\CurrentVersion\Search
+      name: BingSearchEnabled
+      type: dword
+      value: 0
+
+  # every app started on login, programs that are not installed are skipped
+  autoload:
+    PowerToys:
+      program: ~/scoop/apps/powertoys/current/PowerToys.exe
+    AutoHideMouseCursor:
+      program: C:/Program Files/AutoHideMouseCursor/AutoHideMouseCursor_x64.exe
+    HideVolumeOSD:
+      program: C:/Program Files (x86)/HideVolumeOSD/HideVolumeOSD.exe
+    MSI Afterburner:
+      program: C:/Program Files (x86)/MSI Afterburner/MSIAfterburner.exe
+      args: [/s]
+    RivaTuner Statistics Server:
+      program: C:/Program Files (x86)/RivaTuner Statistics Server/RTSS.exe
+    # same value name Google Drive registers itself, so it is not started twice
+    GoogleDriveFS:
+      program: C:/Program Files/Google/Drive File Stream/launch.bat
+    PureText:
+      program: C:/Program Files/PureText/PureText.exe
+    Twinkle Tray:
+      program: ~/scoop/apps/twinkle-tray/current/Twinkle Tray.exe
+    EarTrumpet:
+      program: ~/scoop/apps/eartrumpet/current/EarTrumpet.exe
+
+  # `{repo}`, `{dir}` (this folder) and `{bin}` are replaced with absolute paths
+  commands:
+    # linux and macos get `bin` on PATH from configs/nushell/env.nu
+    user-path:
+      check: if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -notcontains '{bin}') { exit 1 }
+      run: |
+        $path = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }
+        [Environment]::SetEnvironmentVariable('Path', (@($path) + '{bin}') -join ';', 'User')
+      undo: |
+        $path = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -and $_ -ne '{bin}' }
+        [Environment]::SetEnvironmentVariable('Path', $path -join ';', 'User')

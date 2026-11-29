@@ -2,7 +2,7 @@
 
 # Installs git and nushell with the native package manager, clones the repo to
 # ~/.configs when run outside of it (e.g. straight from the web), then hands
-# over to ../bootstrap.nu which installs everything from ../.manifest.yaml.
+# over to ../bootstrap.nu which installs everything from ./.manifest.yaml.
 # All arguments are forwarded, see `./bootstrap.sh --help`.
 
 set -euo pipefail

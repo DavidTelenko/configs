@@ -1,54 +1,95 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/davidtelenko/configs/platform/.manifest.schema.json",
-  "title": "Package manifest",
-  "description": "Packages installed and configs mounted by `platform/bootstrap.nu`. Each package is installed with the first manager in priority order that has an entry for it.",
+  "title": "Platform manifest",
+  "description": "Packages installed, configs mounted and tweaks applied by `platform/bootstrap.nu` on one platform. Each package is installed with the first manager in priority order that has an entry for it.",
   "type": "object",
-  "required": ["platforms", "systems", "managers", "packages"],
+  "required": ["platform", "shell", "systems", "managers", "packages"],
   "additionalProperties": false,
   "properties": {
-    "platforms": {
-      "description": "Settings shared by all systems of a platform. Names match `$nu.os-info.name`.",
-      "type": "object",
-      "propertyNames": { "$ref": "#/definitions/platformName" },
-      "additionalProperties": { "$ref": "#/definitions/platform" }
+    "platform": {
+      "description": "Platform the manifest is for, matches `$nu.os-info.name`. The bootstrap refuses to change a system of another platform.",
+      "enum": ["linux", "windows", "macos"]
+    },
+    "shell": {
+      "description": "Program and arguments every command is passed to as the last argument, e.g. `[sh, -c]`.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "prepare": {
+      "description": "Command run once before installing anything, the run aborts when it fails.",
+      "$ref": "#/definitions/command"
+    },
+    "path": {
+      "description": "Directories prepended to `PATH` so freshly installed tools are found, `~` is expanded.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "config": {
+      "description": "Directory used as `<config>/<name>` for mounts with the default target, `~` is expanded.",
+      "type": "string",
+      "minLength": 1
+    },
+    "bin": {
+      "description": "Directory `tweaks.scripts` are linked into, `~` is expanded. It is not added to `PATH` automatically.",
+      "type": "string",
+      "minLength": 1
     },
     "systems": {
-      "description": "Supported systems. Linux systems are detected from `ID` / `ID_LIKE` in `/etc/os-release`.",
+      "description": "Supported systems. With several systems the current one is detected from `ID` / `ID_LIKE` in `/etc/os-release`.",
       "type": "object",
-      "propertyNames": { "$ref": "#/definitions/systemName" },
-      "additionalProperties": { "$ref": "#/definitions/system" }
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/definitions/systemName"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/system"
+      }
     },
     "managers": {
-      "description": "Package managers and how to drive them. Commands run in the shell of the platform they are used on.",
+      "description": "Package managers and how to drive them. Commands run in `shell`.",
       "type": "object",
-      "propertyNames": { "$ref": "#/definitions/managerName" },
-      "additionalProperties": { "$ref": "#/definitions/manager" }
+      "propertyNames": {
+        "$ref": "#/definitions/managerName"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/manager"
+      }
     },
     "packages": {
-      "description": "Packages to install, keyed by a system independent name. Packages without entries for any manager of the current platform are skipped silently.",
+      "description": "Packages to install, keyed by a system independent name. Packages without an entry for any manager of the current system are reported and skipped.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/definitions/package" }
+      "additionalProperties": {
+        "$ref": "#/definitions/package"
+      }
     },
     "mounts": {
-      "description": "Configs linked from `configs/` into the locations apps read them from, keyed by the directory name under `configs/`. Only platforms listed in a mount get it.",
+      "description": "Configs linked from `configs/` into the locations apps read them from, keyed by the directory name under `configs/`.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/definitions/mount" }
+      "additionalProperties": {
+        "$ref": "#/definitions/mount"
+      }
+    },
+    "tweaks": {
+      "$ref": "#/definitions/tweaks"
     }
   },
   "definitions": {
-    "platformName": {
-      "description": "Name of a platform defined under `platforms`. Keep in sync with the manifest, `bootstrap.nu` reports mismatches.",
-      "type": "string",
-      "enum": ["linux", "windows", "macos"]
-    },
     "systemName": {
-      "description": "Name of a system defined under `systems`. Keep in sync with the manifest, `bootstrap.nu` reports mismatches.",
+      "description": "Name of a system defined under `systems` in any manifest. Keep in sync with the manifests, `bootstrap.nu` reports mismatches.",
       "type": "string",
       "enum": ["arch", "fedora", "ubuntu", "windows", "macos"]
     },
     "managerName": {
-      "description": "Name of a manager defined under `managers`. Keep in sync with the manifest, `bootstrap.nu` reports mismatches.",
+      "description": "Name of a manager defined under `managers` in any manifest. Keep in sync with the manifests, `bootstrap.nu` reports mismatches.",
       "type": "string",
       "enum": [
         "pacman",
@@ -68,74 +109,51 @@
       ]
     },
     "command": {
-      "description": "Command executed with the platform `shell`: POSIX `sh` on linux and macos, `powershell` on windows.",
+      "description": "Command executed with `shell`: POSIX `sh` on linux and macos, `powershell` on windows.",
       "type": "string",
       "minLength": 1
     },
     "stringOrList": {
       "oneOf": [
-        { "type": "string", "minLength": 1 },
+        {
+          "type": "string",
+          "minLength": 1
+        },
         {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
           "minItems": 1
         }
       ]
     },
-    "platform": {
-      "type": "object",
-      "required": ["shell"],
-      "additionalProperties": false,
-      "properties": {
-        "shell": {
-          "description": "Program and arguments every command is passed to as the last argument, e.g. `[sh, -c]`.",
-          "type": "array",
-          "items": { "type": "string", "minLength": 1 },
-          "minItems": 1
-        },
-        "prepare": {
-          "description": "Command run once before installing anything, the run aborts when it fails.",
-          "$ref": "#/definitions/command"
-        },
-        "path": {
-          "description": "Directories prepended to `PATH` so freshly installed tools are found, `~` is expanded.",
-          "type": "array",
-          "items": { "type": "string", "minLength": 1 },
-          "uniqueItems": true
-        },
-        "config": {
-          "description": "Directory used as `<config>/<name>` for mounts with the default target, `~` is expanded.",
-          "type": "string",
-          "minLength": 1
-        }
-      }
-    },
     "system": {
       "type": "object",
-      "required": ["platform", "managers"],
+      "required": ["managers"],
       "additionalProperties": false,
       "properties": {
-        "platform": {
-          "description": "Platform whose settings apply to this system.",
-          "$ref": "#/definitions/platformName"
-        },
         "match": {
-          "description": "Values of `ID` / `ID_LIKE` from `/etc/os-release` that select this system. Required when several systems share a platform.",
+          "description": "Values of `ID` / `ID_LIKE` from `/etc/os-release` that select this system. Required when there are several systems.",
           "type": "array",
-          "items": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
           "minItems": 1,
           "uniqueItems": true
         },
         "managers": {
           "description": "Managers available on this system in default priority order. Managers are processed in this order, so a manager may only require packages provided by managers listed before it.",
           "type": "array",
-          "items": { "$ref": "#/definitions/managerName" },
+          "items": {
+            "$ref": "#/definitions/managerName"
+          },
           "minItems": 1,
           "uniqueItems": true
         }
-      },
-      "if": { "properties": { "platform": { "const": "linux" } } },
-      "then": { "required": ["match"] }
+      }
     },
     "manager": {
       "type": "object",
@@ -148,7 +166,10 @@
         "requires": {
           "description": "Package keys that must be installed before this manager is used.",
           "type": "array",
-          "items": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
           "uniqueItems": true
         },
         "check": {
@@ -166,7 +187,9 @@
         "repos": {
           "description": "Named repositories, enabled only when a selected package references them.",
           "type": "object",
-          "additionalProperties": { "$ref": "#/definitions/repo" }
+          "additionalProperties": {
+            "$ref": "#/definitions/repo"
+          }
         }
       }
     },
@@ -188,8 +211,13 @@
     "entry": {
       "description": "How the package is installed with this manager: `true` uses the package key as the name, a string is the package name, a mapping allows extra options.",
       "oneOf": [
-        { "const": true },
-        { "type": "string", "minLength": 1 },
+        {
+          "const": true
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        },
         {
           "type": "object",
           "additionalProperties": false,
@@ -218,7 +246,9 @@
     "commandEntry": {
       "description": "Command that installs the package.",
       "oneOf": [
-        { "$ref": "#/definitions/command" },
+        {
+          "$ref": "#/definitions/command"
+        },
         {
           "type": "object",
           "required": ["run"],
@@ -238,10 +268,14 @@
     },
     "managerList": {
       "oneOf": [
-        { "$ref": "#/definitions/managerName" },
+        {
+          "$ref": "#/definitions/managerName"
+        },
         {
           "type": "array",
-          "items": { "$ref": "#/definitions/managerName" },
+          "items": {
+            "$ref": "#/definitions/managerName"
+          },
           "minItems": 1,
           "uniqueItems": true
         }
@@ -250,62 +284,56 @@
     "prefer": {
       "description": "Managers to try first, overriding the system order. A manager or list applies to every system, a mapping sets it per system.",
       "oneOf": [
-        { "$ref": "#/definitions/managerList" },
+        {
+          "$ref": "#/definitions/managerList"
+        },
         {
           "type": "object",
           "minProperties": 1,
-          "propertyNames": { "$ref": "#/definitions/systemName" },
-          "additionalProperties": { "$ref": "#/definitions/managerList" }
-        }
-      ]
-    },
-    "package": {
-      "description": "Package sources per manager. Packages without a source on the current system are reported and skipped.",
-      "type": "object",
-      "minProperties": 1,
-      "propertyNames": {
-        "anyOf": [
-          { "$ref": "#/definitions/managerName" },
-          { "enum": ["prefer", "platforms", "hooks"] }
-        ]
-      },
-      "properties": {
-        "script": { "$ref": "#/definitions/commandEntry" },
-        "powershell": { "$ref": "#/definitions/commandEntry" },
-        "prefer": { "$ref": "#/definitions/prefer" },
-        "platforms": {
-          "description": "Platforms the package is restricted to, e.g. a linux desktop tool installed with a cross-platform manager like `cargo`.",
-          "type": "array",
-          "items": { "$ref": "#/definitions/platformName" },
-          "minItems": 1,
-          "uniqueItems": true
-        },
-        "hooks": { "$ref": "#/definitions/hooks" }
-      },
-      "additionalProperties": { "$ref": "#/definitions/entry" },
-      "defaultSnippets": [
-        {
-          "label": "package",
-          "body": {
-            "pacman": true,
-            "dnf": true,
-            "apt": true,
-            "am": true,
-            "scoop": true,
-            "brew": true
+          "propertyNames": {
+            "$ref": "#/definitions/systemName"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/managerList"
           }
         }
       ]
     },
-    "platformCommand": {
-      "description": "Command for every platform, or a mapping of platform to command.",
-      "oneOf": [
-        { "$ref": "#/definitions/command" },
+    "package": {
+      "description": "Package sources per manager.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "anyOf": [
+          {
+            "$ref": "#/definitions/managerName"
+          },
+          {
+            "enum": ["prefer", "hooks"]
+          }
+        ]
+      },
+      "properties": {
+        "script": {
+          "$ref": "#/definitions/commandEntry"
+        },
+        "powershell": {
+          "$ref": "#/definitions/commandEntry"
+        },
+        "prefer": {
+          "$ref": "#/definitions/prefer"
+        },
+        "hooks": {
+          "$ref": "#/definitions/hooks"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/entry"
+      },
+      "defaultSnippets": [
         {
-          "type": "object",
-          "minProperties": 1,
-          "propertyNames": { "$ref": "#/definitions/platformName" },
-          "additionalProperties": { "$ref": "#/definitions/command" }
+          "label": "package",
+          "body": {}
         }
       ]
     },
@@ -317,11 +345,11 @@
       "properties": {
         "pre": {
           "description": "Run before the package is installed, a failure skips the install.",
-          "$ref": "#/definitions/platformCommand"
+          "$ref": "#/definitions/command"
         },
         "post": {
           "description": "Run after the package is installed or found already present.",
-          "$ref": "#/definitions/platformCommand"
+          "$ref": "#/definitions/command"
         }
       }
     },
@@ -335,7 +363,7 @@
           "minLength": 1
         },
         "target": {
-          "description": "Where the source is mounted, defaults to `<platform config>/<mount name>`, `~` is expanded.",
+          "description": "Where the source is mounted, defaults to `<config>/<mount name>`, `~` is expanded.",
           "type": "string",
           "minLength": 1
         },
@@ -356,12 +384,15 @@
           "$ref": "#/definitions/command"
         }
       },
-      "dependencies": { "check": ["run"], "undo": ["run"] }
+      "dependencies": {
+        "check": ["run"],
+        "undo": ["run"]
+      }
     },
     "mountItem": {
       "oneOf": [
         {
-          "description": "Mount to `<platform config>/<mount name>`.",
+          "description": "Mount to `<config>/<mount name>`.",
           "const": true
         },
         {
@@ -369,29 +400,204 @@
           "type": "string",
           "minLength": 1
         },
-        { "$ref": "#/definitions/mountEntry" }
+        {
+          "$ref": "#/definitions/mountEntry"
+        }
       ]
     },
     "mount": {
-      "type": "object",
-      "minProperties": 1,
-      "propertyNames": { "$ref": "#/definitions/platformName" },
-      "additionalProperties": {
-        "oneOf": [
-          { "$ref": "#/definitions/mountItem" },
-          {
-            "type": "array",
-            "items": { "$ref": "#/definitions/mountItem" },
-            "minItems": 1
-          }
-        ]
-      },
-      "defaultSnippets": [
+      "oneOf": [
         {
-          "label": "mount",
-          "body": { "linux": true, "macos": true, "windows": true }
+          "$ref": "#/definitions/mountItem"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/mountItem"
+          },
+          "minItems": 1
         }
       ]
+    },
+    "registryValue": {
+      "description": "Registry value set by `tweak` and deleted by `untweak` when it still holds this value.",
+      "type": "object",
+      "required": ["key", "name", "type", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "description": "Registry key starting with a root: `HKCU`, `HKLM`, `HKCR`, `HKU`, `HKCC` or their full names. Missing keys are created.",
+          "type": "string",
+          "pattern": "^(HKCU|HKLM|HKCR|HKU|HKCC|HKEY_CURRENT_USER|HKEY_LOCAL_MACHINE|HKEY_CLASSES_ROOT|HKEY_USERS|HKEY_CURRENT_CONFIG)\\\\"
+        },
+        "name": {
+          "description": "Name of the value inside the key.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "Registry value type.",
+          "enum": ["string", "expand_string", "dword", "qword", "multi_string"]
+        },
+        "value": {
+          "description": "A string for `string` / `expand_string`, a non-negative integer for `dword` / `qword`, a list of strings for `multi_string`."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["string", "expand_string"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["dword", "qword"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "multi_string"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "autoloadEntry": {
+      "description": "Program started on login, keyed by its name: a value under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` on windows, `~/Library/LaunchAgents/configs.<name>.plist` on macos, `~/.config/autostart/<name>.desktop` on linux. Skipped when `program` does not exist.",
+      "type": "object",
+      "required": ["program"],
+      "additionalProperties": false,
+      "properties": {
+        "program": {
+          "description": "Absolute path of the program, `~` is expanded.",
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "description": "Arguments passed to the program.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "commandTweak": {
+      "type": "object",
+      "required": ["run"],
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "description": "Command that applies the tweak. `{repo}`, `{dir}` (the manifest folder) and `{bin}` are replaced with absolute paths.",
+          "$ref": "#/definitions/command"
+        },
+        "check": {
+          "description": "When this command succeeds the tweak is considered applied. Same placeholders as `run`.",
+          "$ref": "#/definitions/command"
+        },
+        "undo": {
+          "description": "Command used by `untweak`. Same placeholders as `run`.",
+          "$ref": "#/definitions/command"
+        }
+      }
+    },
+    "tweaks": {
+      "description": "Changes to the system itself, grouped by category. `tweak` / `untweak` select a whole category or a single `<category>.<name>`.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scripts": {
+          "description": "Files or directories relative to the manifest, every file is linked into `bin` under its own name.",
+          "$ref": "#/definitions/stringOrList"
+        },
+        "registry": {
+          "description": "Named registry changes, windows only. Each sets one value or a list of values.",
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "$ref": "#/definitions/registryValue"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/registryValue"
+                },
+                "minItems": 1
+              }
+            ]
+          }
+        },
+        "autoload": {
+          "description": "Every program started on login, keyed by name.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/autoloadEntry"
+          }
+        },
+        "commands": {
+          "description": "Named custom tweaks with `check` / `run` / `undo` commands.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/commandTweak"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "not": {
+      "properties": {
+        "platform": {
+          "const": "windows"
+        }
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "tweaks": {
+        "not": {
+          "required": ["registry"]
+        }
+      }
     }
   }
 }

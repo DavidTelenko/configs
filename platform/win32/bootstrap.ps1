@@ -1,6 +1,6 @@
 # Installs scoop, git and nushell, clones the repo to ~/.configs when run
 # outside of it (e.g. straight from the web), then hands over to
-# ../bootstrap.nu which installs everything from ../.manifest.yaml.
+# ../bootstrap.nu which installs everything from ./.manifest.yaml.
 # All arguments are forwarded, see `./bootstrap.ps1 --help`.
 
 $ErrorActionPreference = 'Stop'

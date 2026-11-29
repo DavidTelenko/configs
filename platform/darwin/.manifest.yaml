@@ -1,0 +1,262 @@
+# yaml-language-server: $schema=../.manifest.schema.json
+# cspell:disable
+# macOS manifest, consumed by `../bootstrap.nu`.
+# Field documentation lives in `../.manifest.schema.json`.
+
+platform: macos
+shell: [sh, -c]
+prepare: |
+  if [ "$(id -u)" -eq 0 ]; then
+    echo "run as a regular user, homebrew refuses to run as root" >&2
+    exit 1
+  fi
+path:
+  - /opt/homebrew/bin
+  - /usr/local/bin
+  # rustup is keg-only in homebrew
+  - /opt/homebrew/opt/rustup/bin
+  - /usr/local/opt/rustup/bin
+  - ~/.local/bin
+  - ~/.cargo/bin
+  - ~/go/bin
+  - ~/.asdf/shims
+config: ~/.config
+bin: ~/.local/bin
+
+systems:
+  macos:
+    managers: [brew, cask, cargo, go, asdf, script]
+
+managers:
+  cargo:
+    requires: [rustup, base-devel]
+    setup: |
+      command -v rustup >/dev/null || rustup-init -y --no-modify-path
+      rustup default stable
+    install: cargo install --locked {pkg}
+
+  go:
+    requires: [go]
+    install: go install {pkg}
+
+  asdf:
+    requires: [go, git]
+    check: command -v asdf
+    setup: go install github.com/asdf-vm/asdf/cmd/asdf@v0.20.0
+    install: |
+      asdf plugin list | grep -qx '{pkg}' || asdf plugin add '{pkg}'
+      asdf install '{pkg}' latest
+      asdf set --home '{pkg}' "$(asdf latest '{pkg}')"
+
+  # entries are shell commands: `script: <command>` or `script: { run, check? }`
+  script: {}
+
+  brew:
+    check: command -v brew
+    setup: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    install: brew install {pkgs}
+
+  cask:
+    check: command -v brew
+    install: brew install --cask {pkgs}
+
+packages:
+  # base
+  7zip:
+    brew: sevenzip
+  base-devel:
+    brew: { check: xcode-select -p, run: xcode-select --install }
+  coreutils:
+    brew: true
+  git:
+    brew: true
+  git-filter-repo:
+    brew: true
+  gh:
+    brew: true
+    hooks:
+      post: gh config set editor nvim
+  unar:
+    brew: true
+  wget:
+    brew: true
+
+  # languages
+  go:
+    brew: true
+  ninja:
+    brew: true
+  nodejs:
+    asdf: true
+    brew: node
+    prefer: asdf
+  rustup:
+    brew: true
+  uv:
+    brew: true
+
+  # system
+  karabiner-elements:
+    cask: true
+  tailscale:
+    cask: tailscale-app
+
+  # fonts
+  robotomono-nf:
+    cask: font-roboto-mono-nerd-font
+
+  # terminal
+  # the alacritty and qbittorrent casks are skipped, they fail gatekeeper checks
+  ghostty:
+    cask: true
+  kitty:
+    cask: true
+  wezterm:
+    cask: wezterm@nightly
+  nushell:
+    brew: true
+  oh-my-posh:
+    script:
+      check: command -v oh-my-posh
+      run: curl -fsSL https://ohmyposh.dev/install.sh | bash -s -- -d "$HOME/.local/bin"
+    brew: true
+  tmux:
+    brew: true
+  zellij:
+    cargo: true
+    brew: true
+
+  # cli
+  age:
+    brew: true
+  aria2:
+    brew: true
+  ast-grep:
+    brew: true
+  bat:
+    brew: true
+  bottom:
+    brew: true
+  brename:
+    brew: true
+  broot:
+    brew: true
+  croc:
+    brew: true
+  delta:
+    brew: git-delta
+  eza:
+    brew: true
+  fd:
+    brew: true
+  fzf:
+    brew: true
+  pueue:
+    brew: true
+  ripgrep:
+    brew: true
+  sd:
+    brew: true
+  tealdeer:
+    brew: true
+  tgpt:
+    go: github.com/aandrew-me/tgpt/v2@latest
+    brew: true
+  tokei:
+    brew: true
+  ttyper:
+    cargo: true
+  tuicr:
+    cargo: true
+    brew: true
+  vivid:
+    cargo: true
+    brew: true
+  yt-dlp:
+    brew: true
+  zoxide:
+    brew: true
+
+  # editors
+  helix:
+    brew: true
+  neovim:
+    brew: true
+
+  # documents
+  mupdf:
+    brew: true
+  naps2:
+    cask: true
+  pandoc:
+    brew: true
+  pdftk:
+    brew: pdftk-java
+
+  # media
+  cmus:
+    brew: true
+  ffmpeg:
+    brew: true
+  mpv:
+    brew: true
+  musikcube:
+    brew: true
+  sox:
+    brew: true
+  spicetify-cli:
+    brew: true
+  spotify:
+    cask: true
+  spotx:
+    script:
+      run: bash -c "$(curl -sSL https://raw.githubusercontent.com/SpotX-Official/SpotX-Bash/main/spotx.sh)"
+
+  # apps
+  discord:
+    cask: true
+  keepassxc:
+    cask: true
+  telegram-desktop:
+    cask: true
+  zen-browser:
+    cask: zen
+
+  # games
+  heroic-games-launcher:
+    cask: heroic
+  steam:
+    cask: true
+  vcmi:
+    cask: true
+
+mounts:
+  # `true` mounts configs/<name> to <config>/<name>, a string is the target path
+
+  asdf:
+    source: asdf/.asdfrc
+    target: ~/.asdfrc
+  broot:
+    source: broot/config
+    target: ~/.config/broot
+  cmus: true
+  ghostty: true
+  git:
+    check: git config --global --get-all include.path | grep -qxF "{source}/.gitconfig"
+    run: |
+      git config --global --add include.path "{source}/.gitconfig"
+      git -C "{repo}" config --local --replace-all include.path ../.gitconfig
+    undo: |
+      git config --global --fixed-value --unset-all include.path "{source}/.gitconfig"
+  helix: true
+  karabiner: true
+  kitty: true
+  mpv: true
+  musikcube: true
+  nushell: ~/Library/Application Support/nushell
+  nvim: true
+  tmux: true
+  ttyper: ~/Library/Application Support/ttyper
+  tuicr: true
+  wezterm: true
+  zellij: true

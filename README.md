@@ -9,12 +9,11 @@ It is constantly updating and is not a place familiar with stability.
 ```
 configs/             config files, one directory per app
 platform/
-  .manifest.yaml     packages to install and configs to mount
-  .manifest.schema.json
-  bootstrap.nu       installs packages and mounts configs from the manifest
-  linux/             bootstrap.sh entry script + helper scripts
-  darwin/            bootstrap.sh entry script
-  win32/             bootstrap.ps1 entry script + helper scripts
+  .manifest.schema.json  schema shared by the platform manifests
+  bootstrap.nu           installs packages, mounts configs and applies tweaks from a manifest
+  linux/                 bootstrap.sh entry script, .manifest.yaml, local/bin scripts
+  darwin/                bootstrap.sh entry script, .manifest.yaml
+  win32/                 bootstrap.ps1 entry script, .manifest.yaml, local/bin scripts
 ```
 
 # Installation
@@ -60,39 +59,47 @@ git clone https://github.com/davidtelenko/configs ~/.configs
 ~/.configs/platform/linux/bootstrap.sh
 ```
 
-Without arguments it installs every package available on the system and mounts all configs of the platform. Every step can also be run on its own:
+Without arguments it installs every package available on the system, mounts all configs and applies all tweaks of the platform. Every step can also be run on its own:
 
 ```sh
-bootstrap.sh                      # install everything, then mount everything
-bootstrap.sh install              # install all packages
-bootstrap.sh install neovim tmux  # install only some packages
-bootstrap.sh mount                # link all configs
-bootstrap.sh mount nvim nushell   # link only some configs
-bootstrap.sh unmount nvim         # remove links created by mount
-bootstrap.sh --help               # full usage
+bootstrap.sh                                       # install, mount and tweak everything
+bootstrap.sh install                               # install all packages
+bootstrap.sh install neovim tmux                   # install only some packages
+bootstrap.sh mount                                 # link all configs
+bootstrap.sh mount nvim nushell                    # link only some configs
+bootstrap.sh unmount nvim                          # remove links created by mount
+bootstrap.sh tweak                                 # apply all tweaks
+bootstrap.sh tweak autoload                        # apply a whole tweak category
+bootstrap.sh untweak registry.disable-bing-search  # revert a single tweak
+bootstrap.sh --help                                # full usage
 ```
 
 Common flags:
 
 - `-n, --dry-run` - print the plan without changing anything
-- `-s, --system <name>` - use a system profile instead of detecting it (`arch`, `fedora`, `ubuntu`, `macos`, `windows`)
+- `-s, --system <name>` - use a system of the manifest instead of detecting it (`arch`, `fedora`, `ubuntu` on Linux)
 - `-p, --prefer <manager>` - try this package manager first for every package
-- `-m, --manifest <path>` - read another manifest
+- `-m, --manifest <path>` - read another manifest, e.g. `-m platform/win32/.manifest.yaml -n` previews the Windows plan from any OS
 
-Both `install` and `mount` are idempotent: already installed packages and already mounted configs are skipped. `mount` replaces whatever is at the target location, `unmount` only removes links it owns.
+`install`, `mount` and `tweak` are idempotent: already installed packages, mounted configs and applied tweaks are skipped. `mount` and `tweak` replace whatever is at the target location, `unmount` and `untweak` only remove what still matches the manifest.
 
 > [!NOTE]
 > Run the bootstrap as a regular user, `sudo` is used where needed. On Windows file symlinks need Developer Mode or an elevated shell, directories are linked with junctions.
 
 # Manifest
 
-Everything the bootstrap does is described in [platform/.manifest.yaml](platform/.manifest.yaml), its fields are documented in [platform/.manifest.schema.json](platform/.manifest.schema.json):
+Everything the bootstrap does is described in one manifest per platform, [Linux](platform/linux/.manifest.yaml), [macOS](platform/darwin/.manifest.yaml) and [Windows](platform/win32/.manifest.yaml). The bootstrap picks the one of the current OS, the fields are documented in [platform/.manifest.schema.json](platform/.manifest.schema.json):
 
-- `platforms` - per OS shell, `PATH` additions, a `prepare` step and the default config directory
-- `systems` - distro detection (`/etc/os-release`) and the ordered list of package managers to use
+- `platform`, `shell`, `prepare`, `path`, `config`, `bin` - the platform itself: the shell commands run in, a check run before changing anything, `PATH` additions, the default config directory and the directory scripts are linked into
+- `systems` - the ordered list of package managers to use, Linux has several systems detected from `/etc/os-release`
 - `managers` - how to set up a manager, install packages with it and enable extra repos (copr, ppa, scoop buckets, ...)
-- `packages` - which manager provides each package and under which name, with optional `prefer` and post-install `hooks`
-- `mounts` - where each `configs/<name>` goes per platform: `true` for `<config dir>/<name>`, a path, a `{ source, target, mode }` mapping (`link` or `copy`), or custom `check` / `run` / `undo` commands
+- `packages` - which manager provides each package and under which name, with optional `prefer` and pre/post-install `hooks`
+- `mounts` - where each `configs/<name>` goes: `true` for `<config>/<name>`, a path, a `{ source, target, mode }` mapping (`link` or `copy`), or custom `check` / `run` / `undo` commands
+- `tweaks` - changes to the system itself, grouped by category:
+  - `scripts` - files next to the manifest (`local/bin`) linked one by one into `bin`
+  - `registry` - named registry changes (Windows only), each setting one or more typed values, `untweak` deletes them
+  - `autoload` - every app started on login, keyed by name: a `Run` registry value on Windows, a launch agent on macOS, an XDG autostart entry on Linux. Apps that are not installed are skipped
+  - `commands` - named custom tweaks with `check` / `run` / `undo` commands
 
 Supported systems:
 
@@ -182,7 +189,7 @@ Configs kept in the repo but not mounted:
 - GitHub user style
 - KeePassXC database
 
-Besides the configs the manifest installs a bunch of cli tools (fzf, zoxide, ripgrep, fd, bat, eza, delta, ...), languages, fonts (Roboto Mono Nerd Font), apps and games. See the `packages` section of the [manifest](platform/.manifest.yaml) for the full list.
+Besides the configs the manifest installs a bunch of cli tools (fzf, zoxide, ripgrep, fd, bat, eza, delta, ...), languages, fonts (Roboto Mono Nerd Font), apps and games. See the `packages` section of each platform manifest for the full list.
 
 # Notes
 
@@ -197,3 +204,5 @@ Besides the configs the manifest installs a bunch of cli tools (fzf, zoxide, rip
 - **Vimium** - it does not support any automated backup mechanic, so the settings have to be imported manually.
 
 - **Ghostty** - see [configs/ghostty/README.md](configs/ghostty/README.md) for disabling the GTK input method keybindings on Linux.
+
+- **Windows tray apps** - everything started on login is listed under `tweaks.autoload` and installed by the manifest. MSI Afterburner, RivaTuner, HideVolumeOSD and Google Drive come from winget, AutoHideMouseCursor and PureText are unpacked into `C:\Program Files` (one UAC prompt each). Some of these apps can also add themselves to startup from their own settings, so leave that option off to avoid starting them twice.

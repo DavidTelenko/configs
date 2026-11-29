@@ -1,13 +1,43 @@
 #!/usr/bin/env nu
 
-# Installs packages and mounts configs described in `platform/.manifest.yaml`
-# for the current system.
+# Installs packages, mounts configs and applies tweaks described in the
+# manifest of the current platform (`platform/<os>/.manifest.yaml`).
 
 const repo = path self ..
-const default_manifest = path self .manifest.yaml
+const platform_dir = path self .
 
+# Manifest folder per `$nu.os-info.name`.
+const manifest_dirs = {linux: linux, macos: darwin, windows: win32}
+const platforms = [linux windows macos]
+
+const manifest_fields = [platform shell prepare path config bin systems managers packages mounts tweaks]
 const entry_fields = [name repo check run]
 const mount_fields = [source target mode check run undo]
+const tweak_categories = [scripts registry autoload commands]
+const registry_fields = [key name type value]
+const autoload_fields = [program args]
+const command_fields = [check run undo]
+
+const registry_types = {
+  string: String
+  expand_string: ExpandString
+  dword: DWord
+  qword: QWord
+  multi_string: MultiString
+}
+const registry_roots = {
+  HKCU: HKEY_CURRENT_USER
+  HKLM: HKEY_LOCAL_MACHINE
+  HKCR: HKEY_CLASSES_ROOT
+  HKU: HKEY_USERS
+  HKCC: HKEY_CURRENT_CONFIG
+}
+const autoload_key = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run'
+
+# PowerShell templates for registry values, filled with quoted values.
+const registry_check = r#'try { $key = Get-Item -LiteralPath {path} -ErrorAction Stop; if ($key.GetValueKind({name}) -ne {kind}) { exit 1 }; if (Compare-Object -CaseSensitive -SyncWindow 0 @($key.GetValue({name}, $null, 'DoNotExpandEnvironmentNames')) @({value})) { exit 1 } } catch { exit 1 }'#
+const registry_set = r#'if (-not (Test-Path -LiteralPath {path})) { New-Item -Path {path} -Force | Out-Null }; New-ItemProperty -LiteralPath {path} -Name {name} -PropertyType {kind} -Value {value} -Force -ErrorAction Stop | Out-Null'#
+const registry_remove = r#'Remove-ItemProperty -LiteralPath {path} -Name {name} -ErrorAction Stop'#
 
 def info [message: string] {
   print $"(ansi green_bold)==>(ansi reset) (ansi default_bold)($message)(ansi reset)"
@@ -31,7 +61,17 @@ def is-record []: any -> bool {
 }
 
 def is-list []: any -> bool {
-  $in | describe | str starts-with "list"
+  $in | describe | str replace --regex '^table' 'list' | str starts-with "list"
+}
+
+# A single item or a list of items, as a list.
+def as-items []: any -> list {
+  let value = $in
+  if ($value | is-list) { $value } else { [$value] }
+}
+
+def is-string []: any -> bool {
+  ($in | describe) == "string"
 }
 
 def index-of [value: any]: list -> int {
@@ -44,7 +84,11 @@ def fill [values: record]: any -> any {
   if $template == null {
     return null
   }
-  $values | transpose key value | reduce --fold $template {|it, acc| $acc | str replace --all $"{($it.key)}" $it.value }
+  $values
+    | transpose key value
+    | reduce --fold $template {
+      |it, acc| $acc | str replace --all $"{($it.key)}" $it.value
+    }
 }
 
 # Runs a command in the platform shell with its output attached to the terminal.
@@ -69,13 +113,8 @@ def os-release []: nothing -> record {
 }
 
 def detect-system [manifest: record] {
-  let platform = $nu.os-info.name
-  if $platform not-in ($manifest.platforms | columns) {
-    error make --unspanned { msg: $"unsupported platform `($platform)`, pass --system explicitly" }
-  }
-
-  let candidates = $manifest.systems | transpose name spec | where spec.platform == $platform
-  if ($candidates | length) == 1 and ($candidates.0.spec.match? | as-list | is-empty) {
+  let candidates = $manifest.systems | transpose name spec
+  if ($candidates | length) == 1 {
     return $candidates.0.name
   }
 
@@ -88,7 +127,7 @@ def detect-system [manifest: record] {
     }
   }
 
-  error make --unspanned { msg: $"unsupported ($platform) system \(ID: ($ids | str join ', ')\), pass --system explicitly" }
+  error make --unspanned { msg: $"unsupported ($manifest.platform) system \(ID: ($ids | str join ', ')\), pass --system explicitly" }
 }
 
 # Managers without `install` only run commands, so a string entry is the command.
@@ -107,12 +146,6 @@ def normalize-entry [package: string, entry: any, command_only: bool]: nothing -
   }
 }
 
-# A hook is a command for every platform or a mapping of platform to command.
-def platform-command [platform: string]: any -> any {
-  let value = $in
-  if ($value | is-record) { $value | get -o $platform } else { $value }
-}
-
 def unknown-fields [path: string, value: any, allowed: list<string>]: nothing -> list<string> {
   if not ($value | is-record) {
     return [$"($path): expected a mapping"]
@@ -120,23 +153,11 @@ def unknown-fields [path: string, value: any, allowed: list<string>]: nothing ->
   $value | columns | where $it not-in $allowed | each {|field| $"($path): unknown field `($field)`" }
 }
 
-def validate-command [path: string, value: any, platforms: list<string>]: nothing -> list<string> {
-  if ($value | describe) == "string" {
-    return []
-  }
-  if not ($value | is-record) {
-    return [$"($path): expected a command or a mapping of platform to command"]
-  }
-  $value | transpose platform command | each {|it|
-    if $it.platform not-in $platforms {
-      $"($path): unknown platform `($it.platform)`"
-    } else if ($it.command | describe) != "string" {
-      $"($path).($it.platform): expected a command"
-    }
-  } | compact
+def validate-command [path: string, value: any]: nothing -> list<string> {
+  if ($value | is-string) and ($value | is-not-empty) { [] } else { [$"($path): expected a command"] }
 }
 
-def validate-mount [path: string, name: string, item: any, platform: record]: nothing -> list<string> {
+def validate-mount [path: string, name: string, item: any, manifest: record]: nothing -> list<string> {
   let type = $item | describe
   if $type == "bool" and $item != true {
     return [$"($path): only `true` is allowed, remove the entry instead"]
@@ -170,36 +191,151 @@ def validate-mount [path: string, name: string, item: any, platform: record]: no
   } else if $mode == "copy" and ($source | path type) != "file" {
     $errors = $errors | append $"($path): `copy` mode only supports files"
   }
-  if $spec.target? == null and $platform.config? == null {
-    $errors = $errors | append $"($path): the platform has no `config` directory for the default target"
+  if $spec.target? == null and $manifest.config? == null {
+    $errors = $errors | append $"($path): the manifest has no `config` directory for the default target"
   }
   $errors
 }
 
-def validate [manifest: record]: nothing -> list<string> {
-  let platforms = $manifest.platforms? | default {} | columns
+def validate-registry [path: string, item: any]: nothing -> list<string> {
+  if not ($item | is-record) {
+    return [$"($path): expected a mapping"]
+  }
+  mut errors = unknown-fields $path $item $registry_fields
+  for field in $registry_fields {
+    if ($item | get -o $field) == null {
+      $errors = $errors | append $"($path): `($field)` is missing"
+    }
+  }
+  if ($errors | is-not-empty) {
+    return $errors
+  }
+
+  let root = $item.key | str replace --all '/' '\' | split row '\' | first | str upcase
+  if $root not-in (($registry_roots | columns) ++ ($registry_roots | values)) {
+    $errors = $errors | append $"($path): unknown registry root `($root)`, expected one of: ($registry_roots | columns | str join ', ')"
+  }
+  if not ($item.name | is-string) or ($item.name | is-empty) {
+    $errors = $errors | append $"($path): `name` must be a non-empty string"
+  }
+  let value = $item.value
+  let valid = match $item.type {
+    "string" | "expand_string" => ($value | is-string)
+    "dword" | "qword" => (($value | describe) == "int" and $value >= 0)
+    "multi_string" => (($value | is-list) and ($value | is-not-empty) and ($value | all { is-string }))
+    _ => {
+      return ($errors | append $"($path): unknown type `($item.type)`, expected one of: ($registry_types | columns | str join ', ')")
+    }
+  }
+  if not $valid {
+    $errors = $errors | append $"($path): value does not match type `($item.type)`"
+  }
+  $errors
+}
+
+def validate-autoload [path: string, item: any]: nothing -> list<string> {
+  if not ($item | is-record) {
+    return [$"($path): expected a mapping"]
+  }
+  mut errors = unknown-fields $path $item $autoload_fields
+  if not ($item.program? | is-string) or ($item.program? | is-empty) {
+    $errors = $errors | append $"($path): `program` must be a non-empty string"
+  }
+  let args = $item.args? | default []
+  if not ($args | is-list) or not ($args | all { is-string }) {
+    $errors = $errors | append $"($path): `args` must be a list of strings"
+  }
+  $errors
+}
+
+def validate-tweaks [manifest: record, dir: string]: nothing -> list<string> {
+  let tweaks = $manifest.tweaks?
+  if $tweaks == null {
+    return []
+  }
+  mut errors = unknown-fields "tweaks" $tweaks $tweak_categories
+  if not ($tweaks | is-record) {
+    return $errors
+  }
+  for category in ($tweaks | columns | where $it in $tweak_categories and $it != scripts) {
+    if not ($tweaks | get $category | is-record) {
+      $errors = $errors | append $"tweaks.($category): expected a mapping of names"
+    }
+  }
+  if ($errors | any { str contains "expected a mapping" }) {
+    return $errors
+  }
+
+  if $tweaks.scripts? != null {
+    let scripts = $tweaks.scripts | as-list
+    if not ($scripts | is-list) or not ($scripts | all { is-string }) {
+      $errors = $errors | append "tweaks.scripts: expected a path or a list of paths"
+    } else {
+      for script in $scripts {
+        if not ($dir | path join $script | path exists) {
+          $errors = $errors | append $"tweaks.scripts: `($script)` does not exist next to the manifest"
+        }
+      }
+    }
+    if $manifest.bin? == null {
+      $errors = $errors | append "tweaks.scripts: the manifest has no `bin` directory"
+    }
+  }
+
+  let registry = $tweaks.registry? | default {}
+  if ($registry | is-not-empty) and $manifest.platform? != "windows" {
+    $errors = $errors | append "tweaks.registry: only supported on windows"
+  }
+  for tweak in ($registry | transpose name spec) {
+    let values = $tweak.spec | as-items
+    for value in ($values | enumerate) {
+      let path = if ($tweak.spec | is-list) { $"tweaks.registry.($tweak.name).($value.index)" } else { $"tweaks.registry.($tweak.name)" }
+      $errors = $errors ++ (validate-registry $path $value.item)
+    }
+  }
+
+  for tweak in ($tweaks.autoload? | default {} | transpose name spec) {
+    $errors = $errors ++ (validate-autoload $"tweaks.autoload.($tweak.name)" $tweak.spec)
+  }
+
+  for tweak in ($tweaks.commands? | default {} | transpose name spec) {
+    let path = $"tweaks.commands.($tweak.name)"
+    $errors = $errors ++ (unknown-fields $path $tweak.spec $command_fields)
+    if ($tweak.spec | is-record) {
+      if $tweak.spec.run? == null {
+        $errors = $errors | append $"($path): `run` is missing"
+      }
+      for field in ($tweak.spec | columns | where $it in $command_fields) {
+        $errors = $errors ++ (validate-command $"($path).($field)" ($tweak.spec | get $field))
+      }
+    }
+  }
+  $errors
+}
+
+def validate [manifest: record, dir: string]: nothing -> list<string> {
   let managers = $manifest.managers? | default {} | columns
   let systems = $manifest.systems? | default {} | columns
   let packages = $manifest.packages? | default {} | columns
-  mut errors = unknown-fields "manifest" $manifest [platforms systems managers packages mounts]
+  mut errors = unknown-fields "manifest" $manifest $manifest_fields
 
-  for platform in ($manifest.platforms? | default {} | transpose name spec) {
-    $errors = $errors ++ (unknown-fields $"platforms.($platform.name)" $platform.spec [shell prepare path config])
-    if ($platform.spec.shell? | as-list | is-empty) {
-      $errors = $errors | append $"platforms.($platform.name): `shell` is empty"
+  for field in [platform shell systems managers packages] {
+    if ($manifest | get -o $field) == null {
+      $errors = $errors | append $"manifest: `($field)` is missing"
     }
+  }
+  if $manifest.platform? != null and $manifest.platform not-in $platforms {
+    $errors = $errors | append $"platform: unknown platform `($manifest.platform)`, expected one of: ($platforms | str join ', ')"
+  }
+  if $manifest.shell? != null and ($manifest.shell | as-list | is-empty) {
+    $errors = $errors | append "shell: is empty"
   }
 
   for system in ($manifest.systems? | default {} | transpose name spec) {
     let path = $"systems.($system.name)"
-    $errors = $errors ++ (unknown-fields $path $system.spec [platform match managers])
-    let platform = $system.spec.platform?
-    if $platform not-in $platforms {
-      $errors = $errors | append $"($path): unknown platform `($platform)`"
-    }
-    let siblings = $manifest.systems | values | where platform? == $platform | length
-    if $siblings > 1 and ($system.spec.match? | as-list | is-empty) {
-      $errors = $errors | append $"($path): `match` is required when several systems share platform `($platform)`"
+    $errors = $errors ++ (unknown-fields $path $system.spec [match managers])
+    if ($systems | length) > 1 and ($system.spec.match? | as-list | is-empty) {
+      $errors = $errors | append $"($path): `match` is required when there are several systems"
     }
     for manager in ($system.spec.managers? | as-list) {
       if $manager not-in $managers {
@@ -230,6 +366,9 @@ def validate [manifest: record]: nothing -> list<string> {
       $errors = $errors | append $"($path): must be a mapping of managers"
       continue
     }
+    if ($package.spec | columns | where $it in $managers | is-empty) {
+      $errors = $errors | append $"($path): no manager provides it"
+    }
 
     for key in ($package.spec | columns) {
       let value = $package.spec | get $key
@@ -253,20 +392,11 @@ def validate [manifest: record]: nothing -> list<string> {
         continue
       }
 
-      if $key == "platforms" {
-        for platform in ($value | as-list) {
-          if $platform not-in $platforms {
-            $errors = $errors | append $"($path).platforms: unknown platform `($platform)`"
-          }
-        }
-        continue
-      }
-
       if $key == "hooks" {
         $errors = $errors ++ (unknown-fields $"($path).hooks" $value [pre post])
         if ($value | is-record) {
           for hook in ($value | transpose name command) {
-            $errors = $errors ++ (validate-command $"($path).hooks.($hook.name)" $hook.command $platforms)
+            $errors = $errors ++ (validate-command $"($path).hooks.($hook.name)" $hook.command)
           }
         }
         continue
@@ -310,38 +440,35 @@ def validate [manifest: record]: nothing -> list<string> {
 
   for mount in ($manifest.mounts? | default {} | transpose name spec) {
     let path = $"mounts.($mount.name)"
-    if not ($mount.spec | is-record) {
-      $errors = $errors | append $"($path): must be a mapping of platforms"
-      continue
-    }
-    for platform in ($mount.spec | columns) {
-      if $platform not-in $platforms {
-        $errors = $errors | append $"($path): unknown platform `($platform)`"
-        continue
-      }
-      let value = $mount.spec | get $platform
-      let items = if ($value | is-list) { $value } else { [$value] }
-      for item in ($items | enumerate) {
-        let item_path = if ($value | is-list) { $"($path).($platform).($item.index)" } else { $"($path).($platform)" }
-        $errors = $errors ++ (validate-mount $item_path $mount.name $item.item ($manifest.platforms | get $platform))
-      }
+    for item in ($mount.spec | as-items | enumerate) {
+      let item_path = if ($mount.spec | is-list) { $"($path).($item.index)" } else { $path }
+      $errors = $errors ++ (validate-mount $item_path $mount.name $item.item $manifest)
     }
   }
 
-  $errors
+  $errors ++ (validate-tweaks $manifest $dir)
 }
 
-# Checks that names hardcoded in the schema match the ones defined in the manifest.
-def validate-schema [manifest: record, schema: record]: nothing -> list<string> {
+# Manifests of every platform found next to the given manifest's folder.
+def sibling-manifests [dir: string]: nothing -> list<record> {
+  ls ($dir | path dirname)
+  | where type == dir
+  | get name
+  | each { path join .manifest.yaml }
+  | where { path exists }
+  | each { open }
+}
+
+# Checks that names hardcoded in the schema match the ones defined across all manifests.
+def validate-schema [manifests: list<record>, schema: record]: nothing -> list<string> {
   [
     [kind key defined known];
-    [platform platformName ($manifest.platforms | columns) $schema.definitions.platformName.enum]
-    [system systemName ($manifest.systems | columns) $schema.definitions.systemName.enum]
-    [manager managerName ($manifest.managers | columns) $schema.definitions.managerName.enum]
+    [system systemName ($manifests | each { get systems | columns } | flatten | uniq) $schema.definitions.systemName.enum]
+    [manager managerName ($manifests | each { get managers | columns } | flatten | uniq) $schema.definitions.managerName.enum]
   ]
   | each {|names|
     let missing = $names.defined | where $it not-in $names.known | each {|name| $"($names.kind) `($name)` is missing from definitions.($names.key)" }
-    let stale = $names.known | where $it not-in $names.defined | each {|name| $"($names.kind) `($name)` in definitions.($names.key) is not defined in the manifest" }
+    let stale = $names.known | where $it not-in $names.defined | each {|name| $"($names.kind) `($name)` in definitions.($names.key) is not defined in any manifest" }
     $missing ++ $stale
   }
   | flatten
@@ -356,42 +483,55 @@ def print-errors [message: string]: list<string> -> nothing {
   }
 }
 
-# Reads and validates the manifest, then picks the system to work with.
-def load [manifest: any, system: any]: nothing -> record {
-  let manifest_path = $manifest | default $default_manifest | path expand
-  let manifest = open $manifest_path
-  let schema_path = $manifest_path | path dirname | path join .manifest.schema.json
-
-  mut errors = validate $manifest
-  if ($errors | is-empty) and ($schema_path | path exists) {
-    $errors = validate-schema $manifest (open $schema_path)
+def default-manifest []: nothing -> string {
+  let dir = $manifest_dirs | get -o $nu.os-info.name
+  if $dir == null {
+    error make --unspanned { msg: $"unsupported platform `($nu.os-info.name)`, pass --manifest explicitly" }
   }
-  $errors | print-errors "invalid manifest"
+  $platform_dir | path join $dir .manifest.yaml
+}
+
+# Reads and validates the manifest, then picks the system to work with.
+def load [
+  manifest: any,
+  system: any
+]: nothing -> record {
+  let manifest_path = $manifest | default (default-manifest) | path expand
+  let manifest = open $manifest_path
+  let dir = $manifest_path | path dirname
+  let schema_path = $dir | path dirname | path join .manifest.schema.json
+
+  mut errors = validate $manifest $dir
+  if ($errors | is-empty) and ($schema_path | path exists) {
+    $errors = validate-schema (sibling-manifests $dir) (open $schema_path)
+  }
+  $errors | print-errors $"invalid manifest ($manifest_path)"
 
   let system = $system | default (detect-system $manifest)
   if $system not-in ($manifest.systems | columns) {
     error make --unspanned { msg: $"unknown system `($system)`, expected one of: ($manifest.systems | columns | str join ', ')" }
   }
 
-  let system_spec = $manifest.systems | get $system
-  let platform_spec = $manifest.platforms | get $system_spec.platform
   {
     manifest: $manifest
+    dir: $dir
     system: $system
-    platform: $system_spec.platform
-    platform_spec: $platform_spec
-    shell: $platform_spec.shell
-    managers: $system_spec.managers
+    platform: $manifest.platform
+    shell: $manifest.shell
+    managers: ($manifest.systems | get $system | get managers)
   }
 }
 
-# Runs the platform `prepare` command and extends `PATH` before changing anything.
+# Runs the `prepare` command and extends `PATH` before changing anything.
 def --env activate [ctx: record] {
-  let prepare = $ctx.platform_spec.prepare?
-  if $prepare != null and not (run $ctx.shell $prepare) {
-    error make --unspanned { msg: "platform prepare command failed" }
+  if $ctx.platform != $nu.os-info.name {
+    error make --unspanned { msg: $"the manifest is for ($ctx.platform), this is ($nu.os-info.name); only --dry-run works across platforms" }
   }
-  $env.PATH = $env.PATH | prepend ($ctx.platform_spec.path? | default [] | path expand) | uniq
+  let prepare = $ctx.manifest.prepare?
+  if $prepare != null and not (run $ctx.shell $prepare) {
+    error make --unspanned { msg: "prepare command failed" }
+  }
+  $env.PATH = $env.PATH | prepend ($ctx.manifest.path? | default [] | path expand) | uniq
 }
 
 def priority [system: string, managers: list<string>, package: record, global: list<string>]: nothing -> list<string> {
@@ -404,14 +544,8 @@ def priority [system: string, managers: list<string>, package: record, global: l
 def resolve [ctx: record, package: string]: nothing -> record {
   let spec = $ctx.manifest.packages | get $package
   let available = $spec | columns
-  let allowed = $spec.platforms? == null or $ctx.platform in ($spec.platforms | as-list)
-  let manager = if $allowed {
-    priority $ctx.system $ctx.managers $spec $ctx.prefer | where $it in $available | get -o 0
-  }
-  let hooks = {
-    pre: ($spec.hooks?.pre? | platform-command $ctx.platform)
-    post: ($spec.hooks?.post? | platform-command $ctx.platform)
-  }
+  let manager = priority $ctx.system $ctx.managers $spec $ctx.prefer | where $it in $available | get -o 0
+  let hooks = {pre: $spec.hooks?.pre?, post: $spec.hooks?.post?}
 
   if $manager == null {
     return {package: $package, manager: null, name: null, repos: [], check: null, run: null, hooks: $hooks}
@@ -574,13 +708,7 @@ def install-plan [ctx: record, packages: list<string>]: nothing -> record {
     error make --unspanned { msg: $"unknown packages: ($unknown | str join ', ')" }
   }
 
-  # Packages only installable on other platforms are skipped silently.
-  let platform_managers = $manifest.systems | values | where platform == $ctx.platform | get managers | flatten | uniq
-  let relevant = $manifest.packages | transpose name spec | where {|package|
-    ($package.spec.platforms? == null or $ctx.platform in ($package.spec.platforms | as-list)) and ($package.spec | columns | any {|key| $key in $platform_managers })
-  } | get name
-
-  let requested = if ($packages | is-empty) { $relevant } else { $packages }
+  let requested = if ($packages | is-empty) { $manifest.packages | columns } else { $packages }
   let plan = build-plan $ctx $requested
   check-plan $ctx $plan | print-errors "cannot build install plan"
 
@@ -599,8 +727,7 @@ def install-plan [ctx: record, packages: list<string>]: nothing -> record {
     warn $"($item.package) has no source on ($ctx.system), skipping"
   }
   if ($packages | is-empty) {
-    let skipped = ($manifest.packages | columns | length) - ($relevant | length)
-    print $"($available | length) to install, ($unavailable | length) unavailable, ($skipped) for other platforms"
+    print $"($available | length) to install, ($unavailable | length) unavailable"
   }
 
   {available: $available, unavailable: $unavailable}
@@ -624,6 +751,34 @@ def install-run [ctx: record, plan: record]: nothing -> bool {
   (do $count failed) == 0
 }
 
+# A unit of work shared by mounts and tweaks. `mode` is `link` (symlink
+# `source` to `target`), `copy` (copy `source` to `target`), `write` (write
+# `content` to `target`) or `command` (`check` / `run` / `undo` commands).
+# Entries with `requires` are skipped when that path does not exist.
+def entry [name: string, mode: string, fields: record]: nothing -> record {
+  {
+    name: $name
+    mode: $mode
+    label: ""
+    source: null
+    target: null
+    content: null
+    requires: null
+    check: null
+    run: null
+    undo: null
+  } | merge $fields
+}
+
+def to-native [ctx: record]: string -> string {
+  if $ctx.platform == "windows" { $in | str replace --all '/' '\' } else { $in }
+}
+
+def expand-home []: string -> string {
+  let path = $in
+  if ($path | str starts-with '~') { $path | path expand --no-symlink } else { $path }
+}
+
 # Expands mounts of the current platform into individual source -> target entries.
 def mount-entries [ctx: record, configs: list<string>]: nothing -> list<record> {
   let mounts = $ctx.manifest.mounts? | default {}
@@ -633,39 +788,166 @@ def mount-entries [ctx: record, configs: list<string>]: nothing -> list<record> 
   }
 
   let names = if ($configs | is-empty) { $mounts | columns } else { $configs }
-  let windows = $ctx.platform == "windows"
-  let normalize = {|path| if $windows { $path | str replace --all '/' '\' } else { $path } }
 
   $names | each {|name|
-    let value = $mounts | get $name | get -o $ctx.platform
-    if $value == null {
-      if ($configs | is-not-empty) {
-        warn $"($name) has no mount on ($ctx.platform), skipping"
-      }
-      return []
-    }
-
-    let items = if ($value | is-list) { $value } else { [$value] }
-    $items | each {|item|
+    $mounts | get $name | as-items | each {|item|
       let spec = match ($item | describe) {
         "bool" => ({})
         "string" => {target: $item}
         _ => $item
       }
-      let source = $repo | path join configs ($spec.source? | default $name) | do $normalize $in
-      let target = $spec.target? | default ($ctx.platform_spec.config? | default "" | path join $name) | path expand --no-symlink | do $normalize $in
-      let placeholders = {source: $source, target: $target, repo: $repo}
-      {
-        config: $name
-        source: $source
-        target: $target
-        mode: (if $spec.run? != null { "command" } else { $spec.mode? | default "link" })
-        check: ($spec.check? | fill $placeholders)
-        run: ($spec.run? | fill $placeholders)
-        undo: ($spec.undo? | fill $placeholders)
+      let source = $repo | path join configs ($spec.source? | default $name) | to-native $ctx
+      let target = $spec.target? | default ($ctx.manifest.config? | default "" | path join $name) | path expand --no-symlink | to-native $ctx
+      if $spec.run? != null {
+        let placeholders = {source: $source, target: $target, repo: $repo}
+        entry $name command {
+          source: $source
+          target: $target
+          check: ($spec.check? | fill $placeholders)
+          run: ($spec.run | fill $placeholders)
+          undo: ($spec.undo? | fill $placeholders)
+        }
+      } else {
+        entry $name ($spec.mode? | default "link") {label: $target, source: $source, target: $target}
       }
     }
   } | flatten
+}
+
+def ps-quote []: string -> string {
+  "'" + ($in | str replace --all "'" "''") + "'"
+}
+
+def ps-value [type: string]: any -> string {
+  let value = $in
+  match $type {
+    "dword" | "qword" => ($value | into string)
+    "multi_string" => ("@(" + ($value | each { ps-quote } | str join ', ') + ")")
+    _ => ($value | ps-quote)
+  }
+}
+
+# Registry values are set and checked with generated PowerShell commands.
+def registry-entry [name: string, item: record]: nothing -> record {
+  let parts = $item.key | str replace --all '/' '\' | split row '\' | where $it != ""
+  let root = $parts | first | str upcase
+  let key = [($registry_roots | get -o $root | default $root)] ++ ($parts | skip 1) | str join '\'
+  let values = {
+    path: ("Registry::" + $key | ps-quote)
+    name: ($item.name | ps-quote)
+    kind: ($registry_types | get $item.type | ps-quote)
+    value: ($item.value | ps-value $item.type)
+  }
+  entry $name command {
+    label: ([$item.key $item.name] | str join '\')
+    check: ($registry_check | fill $values)
+    run: ($registry_set | fill $values)
+    undo: ($registry_remove | fill $values)
+  }
+}
+
+def quote-command [program: string, args: list<string>]: nothing -> string {
+  [$'"($program)"'] ++ ($args | each {|arg| if ($arg =~ '\s') { $'"($arg)"' } else { $arg } }) | str join ' '
+}
+
+def slug []: string -> string {
+  $in | str downcase | str replace --all --regex '[^a-z0-9]+' '-' | str trim --char '-'
+}
+
+def xml-escape []: string -> string {
+  $in | str replace --all '&' '&amp;' | str replace --all '<' '&lt;' | str replace --all '>' '&gt;'
+}
+
+# Starts a program on login: a `Run` registry value on windows, a launch agent
+# on macos and an XDG autostart entry on linux.
+def autoload-entry [ctx: record, id: string, name: string, item: record]: nothing -> record {
+  let program = $item.program | expand-home | to-native $ctx
+  let args = $item.args? | default []
+
+  match $ctx.platform {
+    "windows" => {
+      let value = {key: $autoload_key, name: $name, type: string, value: (quote-command $program $args)}
+      registry-entry $id $value | merge {requires: $program}
+    }
+    "macos" => {
+      let label = $"configs.($name | slug)"
+      let target = $"~/Library/LaunchAgents/($label).plist" | path expand --no-symlink
+      let arguments = [$program ...$args] | each {|arg| $"    <string>($arg | xml-escape)</string>" }
+      let content = [
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
+        '<plist version="1.0">'
+        '<dict>'
+        '  <key>Label</key>'
+        $"  <string>($label)</string>"
+        '  <key>ProgramArguments</key>'
+        '  <array>'
+        ...$arguments
+        '  </array>'
+        '  <key>RunAtLoad</key>'
+        '  <true/>'
+        '</dict>'
+        '</plist>'
+        ''
+      ] | str join "\n"
+      entry $id write {label: $target, target: $target, content: $content, requires: $program}
+    }
+    _ => {
+      let target = $"~/.config/autostart/($name | slug).desktop" | path expand --no-symlink
+      let content = [
+        '[Desktop Entry]'
+        'Type=Application'
+        $"Name=($name)"
+        $"Exec=(quote-command $program $args)"
+        'X-GNOME-Autostart-enabled=true'
+        ''
+      ] | str join "\n"
+      entry $id write {label: $target, target: $target, content: $content, requires: $program}
+    }
+  }
+}
+
+# Expands tweaks into individual entries named `<category>` or `<category>.<name>`.
+# `selectors` pick whole categories or single entries, everything when empty.
+def tweak-entries [ctx: record, selectors: list<string>]: nothing -> list<record> {
+  let tweaks = $ctx.manifest.tweaks? | default {}
+  let bin = $ctx.manifest.bin? | default "" | path expand --no-symlink | to-native $ctx
+  let placeholders = {repo: $repo, dir: $ctx.dir, bin: $bin}
+
+  let scripts = $tweaks.scripts? | as-list | each {|path|
+    let source = $ctx.dir | path join $path
+    if ($source | path type) == "dir" { ls $source | where type != dir | get name } else { [$source] }
+  } | flatten | each {|source|
+    let target = $bin | path join ($source | path basename) | to-native $ctx
+    entry scripts link {label: $target, source: ($source | to-native $ctx), target: $target}
+  }
+  let registry = $tweaks.registry? | default {} | transpose name spec | each {|tweak|
+    $tweak.spec | as-items | each {|value| registry-entry $"registry.($tweak.name)" $value }
+  } | flatten
+  let autoload = $tweaks.autoload? | default {} | transpose name spec | each {|tweak|
+    autoload-entry $ctx $"autoload.($tweak.name)" $tweak.name $tweak.spec
+  }
+  let commands = $tweaks.commands? | default {} | transpose name spec | each {|tweak|
+    entry $"commands.($tweak.name)" command {
+      check: ($tweak.spec.check? | fill $placeholders)
+      run: ($tweak.spec.run | fill $placeholders)
+      undo: ($tweak.spec.undo? | fill $placeholders)
+    }
+  }
+  let entries = $scripts ++ $registry ++ $autoload ++ $commands
+
+  if ($selectors | is-empty) {
+    return $entries
+  }
+  # nu passes script arguments that contain spaces with their quotes attached
+  let selectors = $selectors | each { str trim --char '"' }
+  let category = {|entry| $entry.name | split row '.' | first }
+  let known = ($entries | get name) ++ ($entries | each {|entry| do $category $entry })
+  let unknown = $selectors | where $it not-in $known
+  if ($unknown | is-not-empty) {
+    error make --unspanned { msg: $"unknown tweaks: ($unknown | str join ', '), expected a category \(($tweak_categories | str join ', ')\) or <category>.<name>" }
+  }
+  $entries | where {|entry| $entry.name in $selectors or (do $category $entry) in $selectors }
 }
 
 def link-of [path: string]: nothing -> any {
@@ -677,22 +959,27 @@ def same-path [left: string, right: string]: nothing -> bool {
   (do $clean $left) == (do $clean $right)
 }
 
-# State of a mount: mounted, unmounted, conflict (something else is there) or unknown.
-def mount-state [ctx: record, entry: record]: nothing -> string {
+def is-missing [entry: record]: nothing -> bool {
+  $entry.requires != null and not ($entry.requires | path exists)
+}
+
+# State of an entry: applied, pending, conflict (something else is there) or unknown.
+def entry-state [ctx: record, entry: record]: nothing -> string {
   if $entry.mode == "command" {
     if $entry.check == null { return "unknown" }
-    return (if (succeeds $ctx.shell $entry.check) { "mounted" } else { "unmounted" })
+    return (if (succeeds $ctx.shell $entry.check) { "applied" } else { "pending" })
   }
 
   if not ($entry.target | path exists --no-symlink) {
-    return "unmounted"
+    return "pending"
   }
-  if $entry.mode == "copy" {
-    let same = ($entry.target | path type) == "file" and (open --raw $entry.target) == (open --raw $entry.source)
-    return (if $same { "mounted" } else { "conflict" })
+  if $entry.mode in [copy write] {
+    let expected = if $entry.mode == "copy" { open --raw $entry.source } else { $entry.content }
+    let same = ($entry.target | path type) == "file" and (open --raw $entry.target) == $expected
+    return (if $same { "applied" } else { "conflict" })
   }
   let link = link-of $entry.target
-  if $link != null and (same-path $link $entry.source) { "mounted" } else { "conflict" }
+  if $link != null and (same-path $link $entry.source) { "applied" } else { "conflict" }
 }
 
 def remove-link [ctx: record, path: string] {
@@ -720,13 +1007,17 @@ def make-link [ctx: record, source: string, target: string]: nothing -> bool {
   $result.exit_code == 0
 }
 
-def mount-one [ctx: record, entry: record]: nothing -> string {
-  let state = mount-state $ctx $entry
-  if $state == "mounted" {
+def apply-one [ctx: record, entry: record]: nothing -> string {
+  if (is-missing $entry) {
+    warn $"($entry.name): `($entry.requires)` not found, skipping"
+    return "skipped"
+  }
+  let state = entry-state $ctx $entry
+  if $state == "applied" {
     return "present"
   }
   if $entry.mode == "command" {
-    return (if (run $ctx.shell $entry.run) { "mounted" } else { "failed" })
+    return (if (run $ctx.shell $entry.run) { "done" } else { "failed" })
   }
 
   try {
@@ -734,82 +1025,86 @@ def mount-one [ctx: record, entry: record]: nothing -> string {
       if ($entry.target | path type) == "symlink" { remove-link $ctx $entry.target } else { rm --recursive --force $entry.target }
     }
     mkdir ($entry.target | path dirname)
-    if $entry.mode == "copy" {
-      cp $entry.source $entry.target
-      "mounted"
-    } else if (make-link $ctx $entry.source $entry.target) {
-      "mounted"
-    } else {
-      "failed"
+    match $entry.mode {
+      "copy" => { cp $entry.source $entry.target; "done" }
+      "write" => { $entry.content | save --raw --force $entry.target; "done" }
+      _ => (if (make-link $ctx $entry.source $entry.target) { "done" } else { "failed" })
     }
   } catch {|error|
-    warn $"($entry.config): ($error.msg)"
+    warn $"($entry.name): ($error.msg)"
     "failed"
   }
 }
 
-def unmount-one [ctx: record, entry: record]: nothing -> string {
+def undo-one [ctx: record, entry: record]: nothing -> string {
   if $entry.mode == "command" {
     if $entry.undo == null {
-      warn $"($entry.config) has no undo command"
+      warn $"($entry.name) has no undo command"
       return "skipped"
     }
     if $entry.check != null and not (succeeds $ctx.shell $entry.check) {
       return "absent"
     }
-    return (if (run $ctx.shell $entry.undo) { "unmounted" } else { "failed" })
+    return (if (run $ctx.shell $entry.undo) { "done" } else { "failed" })
   }
 
-  match (mount-state $ctx $entry) {
-    "unmounted" => "absent"
+  match (entry-state $ctx $entry) {
+    "pending" => "absent"
     "conflict" => {
       warn $"($entry.target) is not managed by this repo, leaving it alone"
       "skipped"
     }
     _ => {
       try {
-        if $entry.mode == "copy" { rm $entry.target } else { remove-link $ctx $entry.target }
-        "unmounted"
+        if $entry.mode == "link" { remove-link $ctx $entry.target } else { rm $entry.target }
+        "done"
       } catch {|error|
-        warn $"($entry.config): ($error.msg)"
+        warn $"($entry.name): ($error.msg)"
         "failed"
       }
     }
   }
 }
 
-def mount-plan [ctx: record, configs: list<string>, action: string]: nothing -> list<record> {
-  let entries = mount-entries $ctx $configs
+# `kind` names the first column (config or tweak), `apply` selects apply or undo.
+def entries-plan [ctx: record, entries: list<record>, kind: string, action: string, apply: bool] {
+  let words = if $kind == "config" { {applied: mounted, pending: unmounted} } else { {} }
   info $"($action) plan for ($ctx.platform)"
   print (
     $entries
     | each {|entry|
-      let target = if $entry.mode == "command" { "" } else { $entry.target }
-      {config: $entry.config, target: $target, mode: $entry.mode, state: (mount-state $ctx $entry)}
+      let state = if $apply and (is-missing $entry) { "missing" } else { entry-state $ctx $entry }
+      {$kind: $entry.name, target: $entry.label, mode: $entry.mode, state: ($words | get -o $state | default $state)}
     }
     | table --index false
   )
-  $entries
 }
 
-def mount-run [ctx: record, entries: list<record>, action: string]: nothing -> bool {
+def entries-run [
+  ctx: record,
+  entries: list<record>,
+  kind: string,
+  action: string,
+  apply: bool
+]: nothing -> bool {
   let results = $entries | each {|entry|
-    let status = if $action == "mount" { mount-one $ctx $entry } else { unmount-one $ctx $entry }
-    {config: $entry.config, target: $entry.target, status: $status}
+    let status = if $apply { apply-one $ctx $entry } else { undo-one $ctx $entry }
+    {$kind: $entry.name, target: $entry.label, status: $status}
   }
+  let done = {mount: mounted, unmount: unmounted, tweak: applied, untweak: reverted} | get $action
 
   info $"($action) summary"
-  print ($results | where status not-in [mounted unmounted] | sort-by status config)
+  print ($results | where status != done | sort-by status {|row| $row | get $kind })
   let count = {|status| $results | where status == $status | length }
-  print $"(do $count $"($action)ed") ($action)ed, (do $count present) already present, (do $count absent) absent, (do $count skipped) skipped, (do $count failed) failed"
+  print $"(do $count done) ($done), (do $count present) already present, (do $count absent) absent, (do $count skipped) skipped, (do $count failed) failed"
 
   (do $count failed) == 0
 }
 
 # Install packages from the manifest using the best package manager per system.
 def "main install" [
-  ...packages: string     # packages to install (all relevant to the system when omitted)
-  --manifest (-m): path   # manifest to read
+  ...packages: string     # packages to install (all when omitted)
+  --manifest (-m): path   # manifest to read (platform/<os>/.manifest.yaml by default)
   --system (-s): string   # system profile to use instead of detecting it
   --prefer (-p): string   # manager to try first for every package
   --dry-run (-n)          # print the install plan without installing anything
@@ -831,57 +1126,101 @@ def "main install" [
 
 # Link configs from the repo to the locations the apps read them from.
 def "main mount" [
-  ...configs: string      # configs to mount (all mounts of the platform when omitted)
-  --manifest (-m): path   # manifest to read
+  ...configs: string      # configs to mount (all when omitted)
+  --manifest (-m): path   # manifest to read (platform/<os>/.manifest.yaml by default)
   --system (-s): string   # system profile to use instead of detecting it
   --dry-run (-n)          # print the mount plan without changing anything
 ] {
   let ctx = load $manifest $system
-  let entries = mount-plan $ctx $configs mount
+  let entries = mount-entries $ctx $configs
+  entries-plan $ctx $entries config mount true
   if $dry_run {
     return
   }
   activate $ctx
-  if not (mount-run $ctx $entries mount) {
+  if not (entries-run $ctx $entries config mount true) {
     exit 1
   }
 }
 
 # Remove config links created by `mount`, leaving anything else untouched.
 def "main unmount" [
-  ...configs: string      # configs to unmount (all mounts of the platform when omitted)
-  --manifest (-m): path   # manifest to read
+  ...configs: string      # configs to unmount (all when omitted)
+  --manifest (-m): path   # manifest to read (platform/<os>/.manifest.yaml by default)
   --system (-s): string   # system profile to use instead of detecting it
   --dry-run (-n)          # print the unmount plan without changing anything
 ] {
   let ctx = load $manifest $system
-  let entries = mount-plan $ctx $configs unmount
+  let entries = mount-entries $ctx $configs
+  entries-plan $ctx $entries config unmount false
   if $dry_run {
     return
   }
   activate $ctx
-  if not (mount-run $ctx $entries unmount) {
+  if not (entries-run $ctx $entries config unmount false) {
     exit 1
   }
 }
 
-# Bootstrap the system: install all packages, then mount all configs.
+# Apply platform tweaks: local scripts, registry values and apps started on login.
+def "main tweak" [
+  ...tweaks: string       # categories or <category>.<name> to apply (all when omitted)
+  --manifest (-m): path   # manifest to read (platform/<os>/.manifest.yaml by default)
+  --system (-s): string   # system profile to use instead of detecting it
+  --dry-run (-n)          # print the tweak plan without changing anything
+] {
+  let ctx = load $manifest $system
+  let entries = tweak-entries $ctx $tweaks
+  entries-plan $ctx $entries tweak tweak true
+  if $dry_run {
+    return
+  }
+  activate $ctx
+  if not (entries-run $ctx $entries tweak tweak true) {
+    exit 1
+  }
+}
+
+# Revert tweaks applied by `tweak`, leaving anything changed since untouched.
+def "main untweak" [
+  ...tweaks: string       # categories or <category>.<name> to revert (all when omitted)
+  --manifest (-m): path   # manifest to read (platform/<os>/.manifest.yaml by default)
+  --system (-s): string   # system profile to use instead of detecting it
+  --dry-run (-n)          # print the untweak plan without changing anything
+] {
+  let ctx = load $manifest $system
+  let entries = tweak-entries $ctx $tweaks
+  entries-plan $ctx $entries tweak untweak false
+  if $dry_run {
+    return
+  }
+  activate $ctx
+  if not (entries-run $ctx $entries tweak untweak false) {
+    exit 1
+  }
+}
+
+# Bootstrap the system: install all packages, mount all configs, then apply all tweaks.
 def main [
-  --manifest (-m): path   # manifest to read
+  --manifest (-m): path   # manifest to read (platform/<os>/.manifest.yaml by default)
   --system (-s): string   # system profile to use instead of detecting it
   --prefer (-p): string   # manager to try first for every package
   --dry-run (-n)          # print the plans without changing anything
 ] {
   let ctx = load $manifest $system | insert prefer ($prefer | as-list)
   let plan = install-plan $ctx []
-  let entries = mount-plan $ctx [] mount
+  let mounts = mount-entries $ctx []
+  entries-plan $ctx $mounts config mount true
+  let tweaks = tweak-entries $ctx []
+  entries-plan $ctx $tweaks tweak tweak true
   if $dry_run {
     return
   }
   activate $ctx
   let installed = install-run $ctx $plan
-  let mounted = mount-run $ctx $entries mount
-  if not ($installed and $mounted) {
+  let mounted = entries-run $ctx $mounts config mount true
+  let tweaked = entries-run $ctx $tweaks tweak tweak true
+  if not ($installed and $mounted and $tweaked) {
     exit 1
   }
 }

@@ -90,13 +90,13 @@ Common flags:
 
 Everything the bootstrap does is described in one manifest per platform, [Linux](platform/linux/.manifest.yaml), [macOS](platform/darwin/.manifest.yaml) and [Windows](platform/win32/.manifest.yaml). The bootstrap picks the one of the current OS, the fields are documented in [platform/.manifest.schema.json](platform/.manifest.schema.json):
 
-- `platform`, `shell`, `prepare`, `path`, `config`, `bin` - the platform itself: the shell commands run in, a check run before changing anything, `PATH` additions, the default config directory and the directory scripts are linked into
+- `platform`, `shell`, `prepare`, `path`, `config`, `bin`, `bin_strip` - the platform itself: the shell commands run in, a check run before changing anything, `PATH` additions, the default config directory, the directory scripts are linked into and the extensions dropped from their names
 - `systems` - the ordered list of package managers to use, Linux has several systems detected from `/etc/os-release`
 - `managers` - how to set up a manager, install packages with it and enable extra repos (copr, ppa, scoop buckets, ...)
 - `packages` - which manager provides each package and under which name, with optional `prefer` and pre/post-install `hooks`
 - `mounts` - where each `configs/<name>` goes: `true` for `<config>/<name>`, a path, a `{ source, target, mode }` mapping (`link` or `copy`), or custom `check` / `run` / `undo` commands
 - `tweaks` - changes to the system itself, grouped by category:
-  - `scripts` - files next to the manifest (`local/bin`) linked one by one into `bin`
+  - `scripts` - files next to the manifest (`local/bin`) linked one by one into `bin`, without extensions listed in `bin_strip` (`foo.sh` -> `foo`, `foo.config.sh` -> `foo.config`)
   - `registry` - named registry changes (Windows only), each setting one or more typed values, `untweak` deletes them
   - `autoload` - every app started on login, keyed by name: a `Run` registry value on Windows, a launch agent on macOS, an XDG autostart entry on Linux. Apps that are not installed are skipped
   - `commands` - named custom tweaks with `check` / `run` / `undo` commands

@@ -10,7 +10,7 @@ const platform_dir = path self .
 const manifest_dirs = {linux: linux, macos: darwin, windows: win32}
 const platforms = [linux windows macos]
 
-const manifest_fields = [platform shell prepare path config bin systems managers packages mounts tweaks]
+const manifest_fields = [platform shell prepare path config bin bin_strip systems managers packages mounts tweaks]
 const entry_fields = [name repo check run]
 const mount_fields = [source target mode check run undo]
 const tweak_categories = [scripts registry autoload commands]
@@ -329,6 +329,10 @@ def validate [manifest: record, dir: string]: nothing -> list<string> {
   }
   if $manifest.shell? != null and ($manifest.shell | as-list | is-empty) {
     $errors = $errors | append "shell: is empty"
+  }
+  let strip = $manifest.bin_strip?
+  if $strip != null and (not ($strip | is-list) or not ($strip | all {|ext| ($ext | is-string) and ($ext | str trim --left --char '.' | is-not-empty) })) {
+    $errors = $errors | append "bin_strip: expected a list of extensions"
   }
 
   for system in ($manifest.systems? | default {} | transpose name spec) {
@@ -913,12 +917,15 @@ def tweak-entries [ctx: record, selectors: list<string>]: nothing -> list<record
   let tweaks = $ctx.manifest.tweaks? | default {}
   let bin = $ctx.manifest.bin? | default "" | path expand --no-symlink | to-native $ctx
   let placeholders = {repo: $repo, dir: $ctx.dir, bin: $bin}
+  let strip = $ctx.manifest.bin_strip? | default [] | each { str trim --left --char '.' }
 
   let scripts = $tweaks.scripts? | as-list | each {|path|
     let source = $ctx.dir | path join $path
     if ($source | path type) == "dir" { ls $source | where type != dir | get name } else { [$source] }
   } | flatten | each {|source|
-    let target = $bin | path join ($source | path basename) | to-native $ctx
+    let parts = $source | path parse
+    let name = if $parts.extension in $strip { $parts.stem } else { $source | path basename }
+    let target = $bin | path join $name | to-native $ctx
     entry scripts link {label: $target, source: ($source | to-native $ctx), target: $target}
   }
   let registry = $tweaks.registry? | default {} | transpose name spec | each {|tweak|

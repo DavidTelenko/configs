@@ -43,6 +43,15 @@
       "type": "string",
       "minLength": 1
     },
+    "bin_strip": {
+      "description": "Extensions dropped from the names `tweaks.scripts` are linked under, only the last one is checked (`foo.config.sh` -> `foo.config`). Nothing is dropped when omitted.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^\\.?[^.]+$"
+      },
+      "uniqueItems": true
+    },
     "systems": {
       "description": "Supported systems. With several systems the current one is detected from `ID` / `ID_LIKE` in `/etc/os-release`.",
       "type": "object",
@@ -544,7 +553,7 @@
       "additionalProperties": false,
       "properties": {
         "scripts": {
-          "description": "Files or directories relative to the manifest, every file is linked into `bin` under its own name.",
+          "description": "Files or directories relative to the manifest, every file is linked into `bin` under its own name, without extensions listed in `bin_strip`.",
           "$ref": "#/definitions/stringOrList"
         },
         "registry": {

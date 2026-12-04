@@ -3,7 +3,7 @@
 usage() {
   cat <<'EOF'
 Usage:
-  tmux.startup.sh [OPTIONS] [QUERY...]
+  tmux.startup [OPTIONS] [QUERY...]
 
 Options:
   --no-attach    Create sessions without attaching to the first one
@@ -17,11 +17,11 @@ Query syntax:
   foo * 3 + bar * 2   Create 3 "foo" tabs and 2 "bar" tabs
 
 Examples:
-  tmux.startup.sh foo
-  tmux.startup.sh foo bar
-  tmux.startup.sh 'foo * 3'
-  tmux.startup.sh 'foo * 3 + bar * 2'
-  tmux.startup.sh '3 * foo + 2 * bar' --no-attach
+  tmux.startup foo
+  tmux.startup foo bar
+  tmux.startup 'foo * 3'
+  tmux.startup 'foo * 3 + bar * 2'
+  tmux.startup '3 * foo + 2 * bar' --no-attach
 EOF
 }
 

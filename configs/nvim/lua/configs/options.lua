@@ -53,6 +53,9 @@ vim.wo.signcolumn = 'yes'
 vim.o.updatetime = 250
 vim.o.timeoutlen = 300
 
+-- Load project-local `.nvim.lua` files (asks to :trust them first)
+vim.o.exrc = true
+
 -- Set completeopt to have a better completion experience
 vim.o.completeopt = 'menu,menuone,noinsert'
 

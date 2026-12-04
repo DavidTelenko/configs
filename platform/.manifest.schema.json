@@ -109,6 +109,7 @@
         "cargo",
         "go",
         "asdf",
+        "npm",
         "script",
         "scoop",
         "winget",

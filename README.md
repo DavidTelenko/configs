@@ -103,11 +103,11 @@ Everything the bootstrap does is described in one manifest per platform, [Linux]
 
 Supported systems:
 
-- **Arch** (and Endeavour, Manjaro, CachyOS, Garuda, Artix) - pacman, yay, am, cargo, go, asdf
-- **Fedora** (and Nobara, Ultramarine) - dnf, am, cargo, go, asdf
-- **Ubuntu** (and Pop!\_OS, Mint, elementary, Zorin, Neon) - apt, am, cargo, go, asdf
-- **macOS** - brew, cask, cargo, go, asdf
-- **Windows** - scoop, winget
+- **Arch** (and Endeavour, Manjaro, CachyOS, Garuda, Artix) - pacman, yay, am, cargo, go, asdf, npm
+- **Fedora** (and Nobara, Ultramarine) - dnf, am, cargo, go, asdf, npm
+- **Ubuntu** (and Pop!\_OS, Mint, elementary, Zorin, Neon) - apt, am, cargo, go, asdf, npm
+- **macOS** - brew, cask, cargo, go, asdf, npm
+- **Windows** - scoop, winget, npm
 
 # What's inside
 
@@ -175,6 +175,7 @@ The Hyprland config also covers hypridle, hyprlock, hyprsunset and a few helper 
 | Config                                            | L   | M   | W   |
 | ------------------------------------------------- | --- | --- | --- |
 | [Git](https://git-scm.com/)                       | ✓   | ✓   | ✓   |
+| [OpenCode](https://opencode.ai/)                  | ✓   | ✓   | ✓   |
 | [Ttyper](https://github.com/max-niederman/ttyper) | ✓   | ✓   | ✓   |
 | [Tuicr](https://github.com/agavra/tuicr)          | ✓   | ✓   |     |
 | [Broot](https://github.com/Canop/broot)           |     | ✓   | ✓   |
@@ -204,5 +205,7 @@ Besides the configs the manifest installs a bunch of cli tools (fzf, zoxide, rip
 - **Vimium** - it does not support any automated backup mechanic, so the settings have to be imported manually.
 
 - **Ghostty** - see [configs/ghostty/README.md](configs/ghostty/README.md) for disabling the GTK input method keybindings on Linux.
+
+- **OpenCode** - the whole `~/.config/opencode` directory is linked (on Windows too, opencode does not use `AppData`). Files opencode writes there at runtime (plugin dependencies, `service.json`, notifier state) are ignored by git.
 
 - **Windows tray apps** - everything started on login is listed under `tweaks.autoload` and installed by the manifest. MSI Afterburner, RivaTuner, HideVolumeOSD and Google Drive come from winget, AutoHideMouseCursor and PureText are unpacked into `C:\Program Files` (one UAC prompt each). Some of these apps can also add themselves to startup from their own settings, so leave that option off to avoid starting them twice.

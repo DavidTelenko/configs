@@ -23,13 +23,13 @@ bin_strip: [sh, nu, py, js, ts]
 systems:
   arch:
     match: [arch, endeavouros, manjaro, cachyos, garuda, artix]
-    managers: [pacman, yay, am, cargo, go, asdf, script]
+    managers: [pacman, yay, am, cargo, go, asdf, npm, script]
   fedora:
     match: [fedora, nobara, ultramarine]
-    managers: [dnf, am, cargo, go, asdf, script]
+    managers: [dnf, am, cargo, go, asdf, npm, script]
   ubuntu:
     match: [ubuntu, pop, linuxmint, elementary, zorin, neon]
-    managers: [apt, am, cargo, go, asdf, script]
+    managers: [apt, am, cargo, go, asdf, npm, script]
 
 managers:
   pacman:
@@ -131,6 +131,12 @@ managers:
       asdf plugin list | grep -qx '{pkg}' || asdf plugin add '{pkg}'
       asdf install '{pkg}' latest
       asdf set --home '{pkg}' "$(asdf latest '{pkg}')"
+
+  npm:
+    requires: [nodejs]
+    install: |
+      npm install -g {pkgs}
+      if command -v asdf >/dev/null; then asdf reshim nodejs; fi
 
   # entries are shell commands: `script: <command>` or `script: { run, check? }`
   script: {}
@@ -402,6 +408,9 @@ packages:
     apt: { repo: ppa-neovim }
     am: nvim-nightly
     prefer: { arch: yay, fedora: am, ubuntu: am }
+  opencode:
+    yay: opencode-beta
+    npm: "@opencode/cli"
 
   # media
   cmus:
@@ -482,6 +491,7 @@ mounts:
   mpv: true
   nushell: true
   nvim: true
+  opencode: true
   rofi: true
   tmux: true
   ttyper: true

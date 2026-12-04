@@ -26,7 +26,7 @@ bin_strip: [sh, nu, py, js, ts]
 
 systems:
   macos:
-    managers: [brew, cask, cargo, go, asdf, script]
+    managers: [brew, cask, cargo, go, asdf, npm, script]
 
 managers:
   cargo:
@@ -48,6 +48,12 @@ managers:
       asdf plugin list | grep -qx '{pkg}' || asdf plugin add '{pkg}'
       asdf install '{pkg}' latest
       asdf set --home '{pkg}' "$(asdf latest '{pkg}')"
+
+  npm:
+    requires: [nodejs]
+    install: |
+      npm install -g {pkgs}
+      if command -v asdf >/dev/null; then asdf reshim nodejs; fi
 
   # entries are shell commands: `script: <command>` or `script: { run, check? }`
   script: {}
@@ -183,6 +189,9 @@ packages:
     brew: true
   neovim:
     brew: true
+  opencode:
+    brew: anomalyco/tap/opencode-v2
+    npm: "@opencode/cli"
 
   # documents
   mupdf:
@@ -256,6 +265,7 @@ mounts:
   musikcube: true
   nushell: ~/Library/Application Support/nushell
   nvim: true
+  opencode: true
   tmux: true
   ttyper: ~/Library/Application Support/ttyper
   tuicr: true

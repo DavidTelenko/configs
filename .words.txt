@@ -12,6 +12,7 @@ alphanumsort
 alpn
 altgr
 amixer
+anomalyco
 answerback
 antialiasing
 anyauth
@@ -475,6 +476,7 @@ onedark
 oneline
 onsails
 ontop
+opencode
 openeditor
 ouput
 outcmd

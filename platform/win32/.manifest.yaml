@@ -11,7 +11,7 @@ bin: ~/.local/bin
 
 systems:
   windows:
-    managers: [scoop, winget, powershell]
+    managers: [scoop, winget, npm, powershell]
 
 managers:
   scoop:
@@ -41,6 +41,10 @@ managers:
   winget:
     check: if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { exit 1 }
     install: winget install --id {pkg} --exact --silent --accept-source-agreements --accept-package-agreements; exit $LASTEXITCODE
+
+  npm:
+    requires: [nodejs]
+    install: npm install -g {pkgs}; exit $LASTEXITCODE
 
   # entries are powershell commands: `powershell: <command>` or `powershell: { run, check? }`
   powershell: {}
@@ -72,6 +76,8 @@ packages:
   mingw-winlibs:
     scoop: { repo: versions }
   ninja:
+    scoop: true
+  nodejs:
     scoop: true
   nsis:
     scoop: { repo: extras }
@@ -203,6 +209,8 @@ packages:
   # editors
   neovim:
     scoop: true
+  opencode:
+    npm: "@opencode/cli"
 
   # documents
   mupdf:
@@ -274,6 +282,8 @@ mounts:
   musikcube: true
   nushell: true
   nvim: ~/AppData/Local/nvim
+  # opencode reads ~/.config on every platform
+  opencode: ~/.config/opencode
   powershell:
     check: |
       if ((Get-Item $PROFILE -ErrorAction SilentlyContinue).Target -notcontains '{source}\profile.ps1') {

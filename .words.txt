@@ -265,6 +265,10 @@ highp
 historyhintcomplete
 historyhintwordcomplete
 hjson
+hkcc
+hkcr
+hkcu
+hklm
 hlsearch
 horibox
 horiz
@@ -335,6 +339,7 @@ laggy
 lalt
 langmap
 langremap
+lastexitcode
 lavf
 layerrule
 lazydev
@@ -477,6 +482,7 @@ oxfmt
 oxlint
 packadd
 packpath
+pacman
 padnum
 pandoc
 panscan
@@ -564,6 +570,7 @@ retrobox
 reyanking
 rgba
 rightalt
+riva
 rmvb
 roboto
 rofi
@@ -697,6 +704,7 @@ unobserve
 unparented
 unshallow
 unstash
+untweak
 unyanked
 unzoom
 uosc

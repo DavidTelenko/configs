@@ -246,3 +246,9 @@ alias conf = nvim $configDir
 alias jmplst = nvim $env.JUMP_LIST
 alias clear = echo "please stop obsessive clearing all the time!"
 alias no = yes n
+
+const windows_aliases = if $nu.os-info.name == 'windows' {
+  [$nushellDir, aliases.windows.nu] | path join
+} else { null }
+
+source $windows_aliases

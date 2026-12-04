@@ -155,8 +155,9 @@ if not (is-windows) {
     [$env.HOME .cargo bin]
     [$env.HOME .spicetify]
     [$env.HOME go bin]
-    # (read-lines '.path') # for now disable
   ] | each { path join }
+
+  $env.PATH ++= (user-path)
 }
 
 if (is-windows) {

@@ -10,12 +10,14 @@ allsorts
 alphanum
 alphanumsort
 alpn
+alsa
 altgr
 amixer
 anomalyco
 answerback
 antialiasing
 anyauth
+applescript
 arbitury
 asdfghjkl
 assdraw
@@ -71,6 +73,7 @@ bufsettings
 buftype
 bufwinid
 buildx
+busctl
 calt
 capath
 capitalizechar
@@ -175,6 +178,7 @@ diffview
 directsoundout
 direnv
 discharing
+displaysleepnow
 distro
 dmenu
 dont
@@ -262,6 +266,7 @@ halign
 hamsta
 harfbuzz
 healthcheck
+hibernatemode
 highp
 historyhintcomplete
 historyhintwordcomplete
@@ -331,6 +336,7 @@ keysym
 keyvalue
 killactive
 killall
+kscreen
 ktlint
 kubeconfig
 kylechui
@@ -432,6 +438,7 @@ nerdfonts
 netrc
 netrw
 nircmd
+niri
 nlines
 nmap
 nobl
@@ -466,6 +473,7 @@ nushell
 nvic
 nvim
 nvmrc
+nvram
 ocasionally
 ocsp
 offtopic
@@ -478,6 +486,7 @@ onsails
 ontop
 opencode
 openeditor
+osascript
 ouput
 outcmd
 oxfmt
@@ -485,6 +494,7 @@ oxlint
 packadd
 packpath
 pacman
+pactl
 padnum
 pandoc
 panscan
@@ -511,6 +521,7 @@ platformtheme
 playerctl
 playonly
 playpause
+pmset
 pollinations
 popin
 popupmenu
@@ -613,6 +624,7 @@ siec
 signcolumn
 sigusr
 sindrets
+sleepnow
 smartcase
 smartindent
 smarttab
@@ -717,6 +729,7 @@ useb
 userknownhostsfile
 userns
 userprofile
+userspace
 vacheblan
 vardecl
 vato
@@ -750,14 +763,17 @@ windwp
 winid
 winlibs
 winterm
+wireplumber
 wiztree
 wmctrl
 wofi
 worktree
 worktrees
+wpctl
 xattr
 xattrs
 xcursor
+xset
 xwayland
 xxhash
 yamlls

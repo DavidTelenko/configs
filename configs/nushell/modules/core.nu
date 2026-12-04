@@ -1,3 +1,5 @@
+use ../dirs.nu [rootDir]
+
 export def symlink [
   link_name: path, # The name of the symlink
   existing: path,  # The existing file
@@ -31,8 +33,7 @@ export def retry [
 }
 
 def read-lines [path: string] {
-  $in
-  | open --raw
+  open --raw $path
   | lines
   | where { $in !~ '^ *#.+$' }
   | uniq
@@ -54,8 +55,15 @@ export def parse-env [path: string] {
 }
 
 # Load local config .env file, git ignored, machine local
-export def user-env [root: string = $configDir] {
+export def user-env [root: string = $rootDir] {
   [$root '.env'] | path join | parse-env $in | default {}
+}
+
+# Load local config .path file, git ignored, machine local
+export def user-path [root: string = $rootDir] {
+  [$root '.path'] | path join | if ($in | path exists) {
+    read-lines $in | str trim | where $it != ''
+  } else { [] }
 }
 
 export def local-env [] { user-env (pwd) }

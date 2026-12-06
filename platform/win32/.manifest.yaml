@@ -107,9 +107,10 @@ packages:
   msi-afterburner:
     winget:
       name: Guru3D.Afterburner
-      check: if (-not (Test-Path 'C:\Program Files (x86)\MSI Afterburner\MSIAfterburner.exe')) { exit 1 }
-  nircmd:
-    scoop: true
+      check: |
+        if (-not (Test-Path 'C:\Program Files (x86)\MSI Afterburner\MSIAfterburner.exe')) {
+          exit 1
+        }
   nsudo:
     scoop: { repo: extras }
   ntop:
@@ -120,7 +121,10 @@ packages:
     scoop: { repo: extras }
   puretext:
     powershell:
-      check: if (-not (Test-Path 'C:\Program Files\PureText\PureText.exe')) { exit 1 }
+      check: |
+        if (-not (Test-Path 'C:\Program Files\PureText\PureText.exe')) {
+          exit 1
+        }
       run: |
         $zip = Join-Path $env:TEMP 'PureText.zip'
         Invoke-WebRequest -UseBasicParsing https://stevemiller.net/downloads/puretext_6.2_64-bit.zip -OutFile $zip
@@ -130,7 +134,10 @@ packages:
   rtss:
     winget:
       name: Guru3D.RTSS
-      check: if (-not (Test-Path 'C:\Program Files (x86)\RivaTuner Statistics Server\RTSS.exe')) { exit 1 }
+      check: |
+        if (-not (Test-Path 'C:\Program Files (x86)\RivaTuner Statistics Server\RTSS.exe')) {
+          exit 1
+        }
   sophiapp:
     scoop: { repo: extras }
   sysinternals-suite:
@@ -357,9 +364,10 @@ tweaks:
         $path = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -and $_ -ne '{bin}' }
         [Environment]::SetEnvironmentVariable('Path', $path -join ';', 'User')
     hide-volume-osd:
-      check: |
-        & '{dir}\local\bin\hide-volume-osd.ps1' -Status | Out-Null; exit $LASTEXITCODE
-      run: |
-        & '{dir}\local\bin\hide-volume-osd.ps1' -Hide; exit $LASTEXITCODE
-      undo: |
-        & '{dir}\local\bin\hide-volume-osd.ps1' -Show; exit $LASTEXITCODE
+      check: "& '{dir}\\local\\bin\\hide-volume-osd.ps1' -Status"
+      run: "& '{dir}\\local\\bin\\hide-volume-osd.ps1' -Hide"
+      undo: "& '{dir}\\local\\bin\\hide-volume-osd.ps1' -Show"
+    hide-taskbar:
+      check: "& '{dir}\\local\\bin\\toggle-taskbar.ps1' -Status"
+      run: "& '{dir}\\local\\bin\\toggle-taskbar.ps1' -Hide"
+      undo: "& '{dir}\\local\\bin\\toggle-taskbar.ps1' -Show"

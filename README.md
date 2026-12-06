@@ -208,4 +208,4 @@ Besides the configs the manifest installs a bunch of cli tools (fzf, zoxide, rip
 
 - **OpenCode** - the whole `~/.config/opencode` directory is linked (on Windows too, opencode does not use `AppData`). Files opencode writes there at runtime (plugin dependencies, `service.json`, notifier state) are ignored by git.
 
-- **Windows tray apps** - everything started on login is listed under `tweaks.autoload` and installed by the manifest. MSI Afterburner, RivaTuner, HideVolumeOSD and Google Drive come from winget, AutoHideMouseCursor and PureText are unpacked into `C:\Program Files` (one UAC prompt each). Some of these apps can also add themselves to startup from their own settings, so leave that option off to avoid starting them twice.
+- **Windows tray apps** - everything started on login is listed under `tweaks.autoload` and installed by the manifest. MSI Afterburner, RivaTuner and Google Drive come from winget, AutoHideMouseCursor and PureText are unpacked into `C:\Program Files` (one UAC prompt each). Some of these apps can also add themselves to startup from their own settings, so leave that option off to avoid starting them twice.

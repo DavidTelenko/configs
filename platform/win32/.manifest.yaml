@@ -102,10 +102,6 @@ packages:
     scoop: { repo: extras }
   handle:
     scoop: { repo: sysinternals }
-  hidevolumeosd:
-    winget:
-      name: Venturi.HideVolumeOSD
-      check: if (-not (Test-Path 'C:\Program Files (x86)\HideVolumeOSD\HideVolumeOSD.exe')) { exit 1 }
   modernflyouts:
     scoop: { repo: extras }
   msi-afterburner:
@@ -322,7 +318,18 @@ tweaks:
     AutoHideMouseCursor:
       program: C:/Program Files/AutoHideMouseCursor/AutoHideMouseCursor_x64.exe
     HideVolumeOSD:
-      program: C:/Program Files (x86)/HideVolumeOSD/HideVolumeOSD.exe
+      program: C:/Windows/System32/conhost.exe
+      args:
+        [
+          --headless,
+          powershell.exe,
+          -NoProfile,
+          -NonInteractive,
+          -ExecutionPolicy,
+          Bypass,
+          -Command,
+          '& (Join-Path $HOME .local\bin\hide-volume-osd.ps1)',
+        ]
     MSI Afterburner:
       program: C:/Program Files (x86)/MSI Afterburner/MSIAfterburner.exe
       args: [/s]
@@ -349,3 +356,10 @@ tweaks:
       undo: |
         $path = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -and $_ -ne '{bin}' }
         [Environment]::SetEnvironmentVariable('Path', $path -join ';', 'User')
+    hide-volume-osd:
+      check: |
+        & '{dir}\local\bin\hide-volume-osd.ps1' -Status | Out-Null; exit $LASTEXITCODE
+      run: |
+        & '{dir}\local\bin\hide-volume-osd.ps1' -Hide; exit $LASTEXITCODE
+      undo: |
+        & '{dir}\local\bin\hide-volume-osd.ps1' -Show; exit $LASTEXITCODE

@@ -7,6 +7,7 @@ gtk-tabs-location = hidden
 auto-update = check
 command = nu
 adjust-cursor-thickness = 300%
+bell-features = no-attention
 
 keybind = "shift+arrow_down=scroll_page_lines:3"
 keybind = "shift+arrow_up=scroll_page_lines:-3"

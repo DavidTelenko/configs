@@ -135,6 +135,16 @@ vim.filetype.add {
     ['c3t'] = 'c3',
     ['kitty-session'] = 'kitty',
     ['me3'] = 'toml',
+    ['caddy'] = 'caddy',
+    ['caddyfile'] = 'caddy',
+    ['Caddyfile'] = 'caddy',
+  },
+  filename = {
+    ['Caddyfile'] = 'caddy',
+    ['caddyfile'] = 'caddy',
+  },
+  pattern = {
+    ['Caddyfile%..*'] = 'caddy',
   },
 }
 

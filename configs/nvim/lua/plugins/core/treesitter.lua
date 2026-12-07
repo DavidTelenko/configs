@@ -92,6 +92,7 @@ return {
         'bash',
         'c',
         'c3',
+        'caddy',
         'comment',
         'cpp',
         'css',

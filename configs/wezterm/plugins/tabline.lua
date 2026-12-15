@@ -3,6 +3,7 @@ local tabline =
   require('wezterm').plugin.require 'https://github.com/michaelbrusegard/tabline.wez'
 local nf = wezterm.nerdfonts
 local git_helpers = require 'helpers.git'
+local theme = require 'theme.tabline'
 
 local function with_icon(value, icon)
   if not value then
@@ -11,11 +12,21 @@ local function with_icon(value, icon)
   return icon .. ' ' .. value .. ' '
 end
 
+local last_focused = true
+
+wezterm.on('update-status', function(window)
+  local focused = window:is_focused()
+  if focused ~= last_focused then
+    last_focused = focused
+    tabline.set_theme(focused and theme.focused or theme.unfocused)
+  end
+end)
+
 tabline.setup {
   options = {
     icons_enabled = true,
     tabs_enabled = true,
-    theme_overrides = require 'theme.tabline',
+    theme_overrides = theme.focused,
     section_separators = {
       right = nf.ple_left_half_circle_thick,
       left = nf.ple_right_half_circle_thick,
@@ -48,15 +59,9 @@ tabline.setup {
       { 'index', padding = 1 },
     },
     tabline_x = {
+      { Attribute = { Intensity = 'Bold' } },
       function(window)
-        local branch = with_icon(git_helpers.branch(window), nf.oct_git_branch)
-
-        return wezterm.format {
-          { Attribute = { Intensity = 'Bold' } },
-          {
-            Text = branch,
-          },
-        }
+        return with_icon(git_helpers.branch(window), nf.oct_git_branch)
       end,
     },
     tabline_y = {

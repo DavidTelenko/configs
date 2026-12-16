@@ -1,0 +1,37 @@
+# media-overlay configuration
+# Available built-in themes: "gruvbox", "midnight"
+theme = "gruvbox"
+volume_step = 5
+seek_step_secs = 5
+
+[keybindings]
+# Global shortcuts (override built-in KDE shortcuts)
+toggle_overlay = "Alt+M"
+play_pause = "Alt+P"
+next = "Alt+N"
+previous = "Alt+Shift+N"
+seek_forward = "Alt+."
+seek_backward = "Alt+,"
+volume_up = "Alt+V"
+volume_down = "Alt+Shift+V"
+
+# Overlay-only shortcut (active only while the overlay is open)
+reload_config = "Alt+R"
+
+# Optional per-color overrides (#RRGGBB or #RRGGBBAA):
+[colors]
+bg = "#000000dd"
+# surface = "#32302fcc"
+# surface_hover = "#3c3836ee"
+# surface_active = "#3c3836dd"
+# border = "#504945cc"
+# border_focus = "#fabd2fcc"
+# border_active = "#b8bb2699"
+# text = "#ebdbb2ff"
+# text_muted = "#a89984ff"
+# accent = "#fabd2fff"
+# playing = "#b8bb26ff"
+# paused = "#fe8019ff"
+# progress_bg = "#504945aa"
+# progress_fill = "#d79921ff"
+# progress_fill_active = "#b8bb26ff"

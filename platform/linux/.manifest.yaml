@@ -538,3 +538,16 @@ mounts:
 tweaks:
   # linked one by one into `bin`, paths are relative to this file
   scripts: [local/bin]
+
+  # `{repo}`, `{dir}` (this folder) and `{bin}` are replaced with absolute paths
+  commands:
+    sudo-pwfeedback:
+      check: sudo -n grep -qxF 'Defaults pwfeedback' /etc/sudoers.d/pwfeedback
+      run: |
+        set -e
+        tmp="$(mktemp)"
+        trap 'rm -f "$tmp"' EXIT
+        printf 'Defaults pwfeedback\n' > "$tmp"
+        sudo visudo -cf "$tmp"
+        sudo install -m 0440 -o root -g root "$tmp" /etc/sudoers.d/pwfeedback
+      undo: sudo rm -f /etc/sudoers.d/pwfeedback

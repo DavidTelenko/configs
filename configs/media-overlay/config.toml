@@ -14,6 +14,8 @@ seek_forward = "Alt+."
 seek_backward = "Alt+,"
 volume_up = "Alt+V"
 volume_down = "Alt+Shift+V"
+next_source = "Alt+Shift+."
+previous_source = "Alt+Shift+,"
 
 # Overlay-only shortcut (active only while the overlay is open)
 reload_config = "Alt+R"

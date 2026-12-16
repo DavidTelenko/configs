@@ -128,9 +128,24 @@ managers:
     check: command -v asdf
     setup: go install github.com/asdf-vm/asdf/cmd/asdf@v0.20.0
     install: |
+      set -e
+      repo_tv="$HOME/.configs/configs/asdf/.tool-versions"
+      home_tv="$HOME/.tool-versions"
+      if [ -e "$home_tv" ] && [ ! -L "$home_tv" ]; then
+        echo "error: $home_tv already exists and is not a symlink; mount configs/asdf first" >&2
+        exit 1
+      fi
+      if [ ! -L "$home_tv" ] || [ "$(readlink "$home_tv")" != "$repo_tv" ]; then
+        echo "error: $home_tv is not mounted to $repo_tv; mount configs/asdf first" >&2
+        exit 1
+      fi
       asdf plugin list | grep -qx '{pkg}' || asdf plugin add '{pkg}'
-      asdf install '{pkg}' latest
-      asdf set --home '{pkg}' "$(asdf latest '{pkg}')"
+      version="$(awk -v p='{pkg}' '$1 == p { print $2; exit }' "$repo_tv")"
+      if [ -z "$version" ]; then
+        echo "error: no version for '{pkg}' in $repo_tv" >&2
+        exit 1
+      fi
+      asdf install '{pkg}' "$version"
 
   npm:
     requires: [nodejs]
@@ -467,8 +482,10 @@ mounts:
 
   alacritty: true
   asdf:
-    source: asdf/.asdfrc
-    target: ~/.asdfrc
+    - source: asdf/.asdfrc
+      target: ~/.asdfrc
+    - source: asdf/.tool-versions
+      target: ~/.tool-versions
   cmus: true
   dunst: true
   foot: true

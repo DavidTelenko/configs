@@ -397,6 +397,11 @@ packages:
     am: true
 
   # editors
+  antigravity-cli:
+    yay: true
+    script:
+      check: command -v agy
+      run: curl -fsSL https://antigravity.google/cli/install.sh | bash
   helix:
     pacman: true
     dnf: true

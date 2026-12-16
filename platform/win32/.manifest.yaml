@@ -210,6 +210,14 @@ packages:
     scoop: true
 
   # editors
+  antigravity-cli:
+    scoop: true
+    winget:
+      name: Google.AntigravityCLI
+      check: if (-not (Get-Command agy -ErrorAction SilentlyContinue)) { exit 1 }
+    powershell:
+      check: if (-not (Get-Command agy -ErrorAction SilentlyContinue)) { exit 1 }
+      run: Invoke-RestMethod -UseBasicParsing https://antigravity.google/cli/install.ps1 | Invoke-Expression
   neovim:
     scoop: true
   opencode:

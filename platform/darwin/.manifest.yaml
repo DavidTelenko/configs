@@ -185,6 +185,11 @@ packages:
     brew: true
 
   # editors
+  antigravity-cli:
+    cask: true
+    script:
+      check: command -v agy
+      run: curl -fsSL https://antigravity.google/cli/install.sh | bash
   helix:
     brew: true
   neovim:

@@ -1,0 +1,14 @@
+/* Revert YouTube's 2026 YouTube Marquee font back to pre-2026 Roboto */
+:root,
+html,
+body,
+ytd-app,
+ytm-app {
+  --yt-spec-font-family: "Roboto", "Arial", sans-serif !important;
+  --ytd-font-family: "Roboto", "Arial", sans-serif !important;
+}
+
+*:not(.ytp-caption-segment):not(.caption-window):not(.caption-window *):not(code):not(pre):not(kbd):not(samp):not(tt) {
+  font-family: "Roboto", "Arial", sans-serif !important;
+  font-stretch: normal !important;
+}

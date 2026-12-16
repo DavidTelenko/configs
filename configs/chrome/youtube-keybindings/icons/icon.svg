@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="baseGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#620c12" />
+      <stop offset="100%" stop-color="#240408" />
+    </linearGradient>
+    <linearGradient id="bevelGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#961018" />
+      <stop offset="100%" stop-color="#690a10" />
+    </linearGradient>
+    <linearGradient id="topGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff4c42" />
+      <stop offset="100%" stop-color="#c4101a" />
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffc3be" stop-opacity="0.48" />
+      <stop offset="55%" stop-color="#ffc3be" stop-opacity="0" />
+    </linearGradient>
+    <filter id="playShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#46040a" flood-opacity="0.58" />
+    </filter>
+  </defs>
+
+  <!-- Outer keycap base / 3D skirt -->
+  <rect x="6" y="8" width="116" height="114" rx="28" fill="url(#baseGrad)" />
+
+  <!-- Inner keycap bevel wall -->
+  <rect x="11" y="12" width="106" height="105" rx="23.5" fill="url(#bevelGrad)" />
+
+  <!-- Raised top keycap face -->
+  <rect x="13" y="10.5" width="102" height="94.5" rx="21" fill="url(#topGrad)" />
+  <rect x="13.75" y="11.25" width="100.5" height="93" rx="20.25" fill="none" stroke="url(#rimGrad)" stroke-width="1.5" />
+
+  <!-- Subtle tactile homing bar -->
+  <rect x="49" y="90" width="30" height="4" rx="2" fill="#ffffff" fill-opacity="0.43" />
+
+  <!-- Crisp centered Play triangle -->
+  <path
+    d="M52 38 L84 56.5 C86.4 57.9 86.4 61.1 84 62.5 L52 81 C49.6 82.4 46.5 80.7 46.5 78 L46.5 41 C46.5 38.3 49.6 36.6 52 38 Z"
+    fill="#ffffff"
+    filter="url(#playShadow)"
+  />
+</svg>

@@ -486,6 +486,10 @@ mounts:
       target: ~/.asdfrc
     - source: asdf/.tool-versions
       target: ~/.tool-versions
+  chrome:
+    check: python3 "{source}/build.py" --install --check
+    run: python3 "{source}/build.py" --install
+    undo: python3 "{source}/build.py" --uninstall
   cmus: true
   dunst: true
   foot: true

@@ -38,3 +38,7 @@ opencode/package-lock.json
 opencode/bun.lock
 opencode/service.json
 opencode/opencode-notifier-state.json
+
+chrome/*/icons/*.png
+chrome/.build/
+chrome/**/__pycache__/

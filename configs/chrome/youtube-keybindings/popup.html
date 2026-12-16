@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YouTube Custom Keybindings</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="title-group">
+        <h1>YouTube Keybindings</h1>
+        <span class="subtitle">Works without focusing the player</span>
+      </div>
+      <label class="switch" title="Enable or disable custom keybindings">
+        <input type="checkbox" id="enabled-toggle" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="controls">
+      <input
+        type="search"
+        id="search-input"
+        placeholder="Filter actions (e.g. volume, speed, seek)..."
+        autocomplete="off"
+      />
+      <div class="options-row">
+        <label class="option-item">
+          <span>Volume step</span>
+          <select id="volume-step">
+            <option value="1">1%</option>
+            <option value="2">2%</option>
+            <option value="5">5%</option>
+            <option value="10">10%</option>
+          </select>
+        </label>
+        <label class="option-item checkbox-item">
+          <input type="checkbox" id="osd-toggle" />
+          <span>On-screen indicator</span>
+        </label>
+      </div>
+    </section>
+
+    <main id="actions-list" class="actions-list"></main>
+
+    <footer class="footer">
+      <span id="status-text" class="status-text">Click a key to rebind, Esc to cancel</span>
+      <button type="button" id="reset-btn" class="reset-btn">Reset defaults</button>
+    </footer>
+
+    <script src="actions.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

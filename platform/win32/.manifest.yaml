@@ -276,6 +276,10 @@ mounts:
 
   alacritty: true
   broot: ~/AppData/Roaming/dystroy/broot
+  chrome:
+    check: python '{source}\build.py' --check; exit $LASTEXITCODE
+    run: python '{source}\build.py'; exit $LASTEXITCODE
+    undo: python '{source}\build.py' --clean; exit $LASTEXITCODE
   git:
     check: |
       if ((git config --global --get-all include.path) -notcontains '{source}/.gitconfig') {

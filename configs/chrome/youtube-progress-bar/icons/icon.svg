@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="baseGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a2a30" />
+      <stop offset="100%" stop-color="#0c0c10" />
+    </linearGradient>
+    <linearGradient id="bevelGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a3a42" />
+      <stop offset="100%" stop-color="#87121c" />
+    </linearGradient>
+    <linearGradient id="faceGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2c2c34" />
+      <stop offset="100%" stop-color="#141419" />
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="screenGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a3a46" />
+      <stop offset="100%" stop-color="#1d1d24" />
+    </linearGradient>
+    <linearGradient id="barGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff5248" />
+      <stop offset="100%" stop-color="#e11924" />
+    </linearGradient>
+    <filter id="barGlow" x="-30%" y="-200%" width="160%" height="500%">
+      <feGaussianBlur stdDeviation="4.5" />
+    </filter>
+    <filter id="playShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.65" />
+    </filter>
+  </defs>
+
+  <!-- Outer sculpted obsidian base -->
+  <rect x="6" y="8" width="116" height="114" rx="28" fill="url(#baseGrad)" />
+
+  <!-- Inner bevel wall with crimson bottom accent -->
+  <rect x="10" y="11" width="108" height="107" rx="24" fill="url(#bevelGrad)" />
+
+  <!-- Raised dark charcoal tile face -->
+  <rect x="12" y="10" width="104" height="97.5" rx="21.5" fill="url(#faceGrad)" />
+  <rect x="12.5" y="10.5" width="103" height="96.5" rx="21" fill="none" stroke="url(#rimGrad)" stroke-width="1.25" />
+
+  <!-- Video player frame -->
+  <rect x="25" y="25" width="78" height="47" rx="10" fill="url(#screenGrad)" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1.25" />
+
+  <!-- Crisp centered Play triangle -->
+  <path
+    d="M57 38.5 L74.5 48.5 C76 49.4 76 51.6 74.5 52.5 L57 62.5 C55.5 63.4 53.5 62.3 53.5 60.5 L53.5 40.5 C53.5 38.7 55.5 37.6 57 38.5 Z"
+    fill="#ffffff"
+    filter="url(#playShadow)"
+  />
+
+  <!-- External progress track directly below the player -->
+  <rect x="25" y="84" width="78" height="6" rx="3" fill="#ffffff" fill-opacity="0.16" />
+  <rect x="25" y="84" width="60" height="6" rx="3" fill="#ffffff" fill-opacity="0.22" />
+
+  <!-- Glowing crimson progress fill -->
+  <rect x="25" y="83" width="49" height="8" rx="4" fill="#ff302c" fill-opacity="0.6" filter="url(#barGlow)" />
+  <rect x="25" y="84" width="49" height="6" rx="3" fill="url(#barGrad)" />
+</svg>

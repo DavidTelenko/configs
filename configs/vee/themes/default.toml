@@ -1,0 +1,87 @@
+# Built-in TokyoNight-inspired dark theme for vee (Helix-compatible TOML format)
+
+"ui.background" = { bg = "bg" }
+"ui.text" = { fg = "fg", bg = "bg" }
+"ui.linenr" = { fg = "linenr", bg = "bg" }
+"ui.linenr.selected" = { fg = "yellow", bg = "bg", modifiers = ["bold"] }
+"ui.virtual.indent-guide" = { fg = "linenr", bg = "bg" }
+"ui.virtual.indent-guide.scope" = { fg = "orange", bg = "bg" }
+"ui.cursor" = { fg = "bg", bg = "blue", modifiers = ["bold"] }
+"ui.cursor.primary" = { fg = "bg", bg = "blue", modifiers = ["bold"] }
+"ui.cursor.secondary" = { fg = "bg", bg = "purple", modifiers = ["bold"] }
+"ui.selection" = { bg = "selection" }
+
+"ui.statusline" = { fg = "fg", bg = "status_bg" }
+"ui.statusline.normal" = { fg = "bg", bg = "blue", modifiers = ["bold"] }
+"ui.statusline.insert" = { fg = "bg", bg = "green", modifiers = ["bold"] }
+"ui.statusline.select" = { fg = "bg", bg = "purple", modifiers = ["bold"] }
+"ui.statusline.command" = { fg = "bg", bg = "orange", modifiers = ["bold"] }
+"ui.statusline.replace" = { fg = "bg", bg = "red", modifiers = ["bold"] }
+
+"ui.cmdline" = { fg = "fg", bg = "bg" }
+"ui.popup" = { fg = "fg", bg = "float_bg" }
+"ui.window" = { fg = "blue", bg = "float_bg" }
+"ui.menu.selected" = { fg = "fg", bg = "float_sel", modifiers = ["bold"] }
+"ui.finder.selected" = { fg = "fg", bg = "#252938", modifiers = ["bold"] }
+"ui.finder.match" = { fg = "bg", bg = "orange" }
+"ui.directory" = { fg = "blue", modifiers = ["bold"] }
+"ui.hidden" = { fg = "comment" }
+
+"diff.plus" = { fg = "green" }
+"diff.delta" = { fg = "orange" }
+"diff.minus" = { fg = "red" }
+
+"diagnostic.error" = { fg = "red", modifiers = ["bold"] }
+"diagnostic.warning" = { fg = "orange", modifiers = ["bold"] }
+"diagnostic.info" = { fg = "sky" }
+"diagnostic.hint" = { fg = "teal" }
+
+"keyword" = { fg = "purple", modifiers = ["italic"] }
+"function" = { fg = "blue" }
+"type" = { fg = "cyan" }
+"constructor" = { fg = "cyan" }
+"namespace" = { fg = "cyan" }
+"string" = { fg = "green" }
+"constant" = { fg = "peach" }
+"comment" = { fg = "comment", modifiers = ["italic"] }
+"operator" = { fg = "op" }
+"punctuation" = { fg = "op" }
+"property" = { fg = "teal" }
+"attribute" = { fg = "teal" }
+"variable" = { fg = "orange" }
+"tag" = { fg = "red" }
+"label" = { fg = "red" }
+"markup.heading" = { fg = "blue", modifiers = ["bold"] }
+"markup.strong" = { fg = "fg", modifiers = ["bold"] }
+"markup.italic" = { fg = "yellow", modifiers = ["italic"] }
+"markup.strikethrough" = { fg = "comment" }
+"markup.quote" = { fg = "comment" }
+"markup.link" = { fg = "cyan", modifiers = ["underlined"] }
+"markup.link.label" = { fg = "orange" }
+"markup.link.url" = { fg = "cyan", modifiers = ["underlined"] }
+"markup.raw" = { fg = "teal" }
+"markup.raw.block" = { fg = "teal" }
+"markup.list" = { fg = "orange" }
+"markup.list.checked" = { fg = "green", modifiers = ["bold"] }
+"markup.list.unchecked" = { fg = "comment" }
+
+[palette]
+bg = "#16181e"
+fg = "#d4d8e0"
+float_bg = "#1e212a"
+float_sel = "#374466"
+status_bg = "#242836"
+selection = "#33467c"
+linenr = "#5c6370"
+comment = "#565f89"
+blue = "#7aa2f7"
+purple = "#bb9af7"
+green = "#9ece6a"
+orange = "#e0af68"
+peach = "#ff9e64"
+yellow = "#e5c07b"
+red = "#f7768e"
+cyan = "#2ac3de"
+sky = "#7dcfff"
+teal = "#73daca"
+op = "#89ddff"

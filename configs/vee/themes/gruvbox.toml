@@ -1,0 +1,178 @@
+# Gruvbox Dark theme for vee (Helix-compatible TOML format)
+# Follows Neovim gruvbox.nvim preferences: pure black background (#000000),
+# no italics, orange delimiters, and Gruvbox lualine statusline colors.
+
+"ui.background" = { bg = "bg" }
+"ui.text" = { fg = "light1", bg = "bg" }
+"ui.linenr" = { fg = "dark4", bg = "bg" }
+"ui.linenr.selected" = { fg = "bright_yellow", bg = "bg", modifiers = ["bold"] }
+"ui.virtual.indent-guide" = { fg = "dark2", bg = "bg" }
+"ui.virtual.indent-guide.scope" = { fg = "bright_orange", bg = "bg" }
+"ui.cursor" = { fg = "bg", bg = "light1", modifiers = ["bold"] }
+"ui.cursor.primary" = { fg = "bg", bg = "light1", modifiers = ["bold"] }
+"ui.cursor.secondary" = { fg = "bg", bg = "bright_orange", modifiers = [
+  "bold",
+] }
+"ui.selection" = { bg = "dark2" }
+
+"ui.statusline" = { fg = "light3", bg = "bg" }
+"ui.statusline.normal" = { fg = "dark0", bg = "light2", modifiers = ["bold"] }
+"ui.statusline.insert" = { fg = "dark0", bg = "bright_blue", modifiers = [
+  "bold",
+] }
+"ui.statusline.select" = { fg = "dark0", bg = "bright_yellow", modifiers = [
+  "bold",
+] }
+"ui.statusline.command" = { fg = "dark0", bg = "bright_green", modifiers = [
+  "bold",
+] }
+"ui.statusline.replace" = { fg = "dark0", bg = "bright_red", modifiers = [
+  "bold",
+] }
+
+"ui.cmdline" = { fg = "light1", bg = "bg" }
+"ui.popup" = { fg = "light1", bg = "bg" }
+"ui.window" = { fg = "gray", bg = "bg" }
+"ui.menu.selected" = { fg = "light0", bg = "dark1", modifiers = ["bold"] }
+
+"ui.finder.bg" = { fg = "light1", bg = "bg" }
+"ui.finder.border" = { fg = "gray", bg = "bg" }
+"ui.finder.title" = { fg = "light2", bg = "bg", modifiers = ["bold"] }
+"ui.finder.prompt" = { fg = "light1", bg = "bg" }
+"ui.finder.selected" = { fg = "light1", bg = "dark2" }
+"ui.finder.preview" = { fg = "light1", bg = "bg" }
+"ui.finder.match" = { fg = "bg", bg = "bright_orange" }
+"ui.directory" = { fg = "bright_green", modifiers = ["bold"] }
+"ui.hidden" = { fg = "gray" }
+"ui.quickfix.filename" = { fg = "bright_yellow", modifiers = ["bold"] }
+"ui.quickfix.filename.active" = { fg = "bright_purple", modifiers = ["bold"] }
+"ui.quickfix.border" = { fg = "bright_orange" }
+"ui.quickfix.linenr" = { fg = "dark4" }
+"ui.quickfix.invalid" = { fg = "gray" }
+
+"diff.plus" = { fg = "bright_green" }
+"diff.delta" = { fg = "bright_aqua" }
+"diff.minus" = { fg = "bright_red" }
+
+"diagnostic.error" = { fg = "bright_red", modifiers = ["bold"] }
+"diagnostic.warning" = { fg = "bright_yellow", modifiers = ["bold"] }
+"diagnostic.info" = { fg = "bright_blue" }
+"diagnostic.hint" = { fg = "bright_aqua" }
+
+# Syntax highlighting (no italics, matching gruvbox.lua preferences)
+"keyword" = { fg = "bright_red" }
+"keyword.control" = { fg = "bright_red" }
+"keyword.control.import" = { fg = "bright_aqua" }
+"keyword.import" = { fg = "bright_aqua" }
+"keyword.directive" = { fg = "bright_aqua" }
+"keyword.operator" = { fg = "bright_red" }
+"keyword.storage" = { fg = "bright_red" }
+"keyword.return" = { fg = "bright_red" }
+"keyword.conditional" = { fg = "bright_red" }
+"keyword.repeat" = { fg = "bright_red" }
+"keyword.exception" = { fg = "bright_red" }
+"keyword.function" = { fg = "bright_red" }
+"keyword.type" = { fg = "bright_red" }
+"keyword.coroutine" = { fg = "bright_red" }
+
+"function" = { fg = "bright_green", modifiers = ["bold"] }
+"function.call" = { fg = "bright_green", modifiers = ["bold"] }
+"function.builtin" = { fg = "bright_orange", modifiers = ["bold"] }
+"function.macro" = { fg = "bright_aqua" }
+"function.method" = { fg = "bright_green", modifiers = ["bold"] }
+
+"type" = { fg = "bright_yellow" }
+"type.builtin" = { fg = "bright_yellow" }
+"type.definition" = { fg = "bright_yellow" }
+"constructor" = { fg = "bright_yellow" }
+"namespace" = { fg = "bright_aqua" }
+"module" = { fg = "bright_aqua" }
+"module.builtin" = { fg = "bright_orange" }
+
+"string" = { fg = "bright_green" }
+"string.escape" = { fg = "bright_orange" }
+"string.regexp" = { fg = "bright_orange" }
+"string.special" = { fg = "bright_orange" }
+"string.documentation" = { fg = "gray" }
+"character" = { fg = "bright_purple" }
+"character.special" = { fg = "bright_orange" }
+"number" = { fg = "bright_purple" }
+"number.float" = { fg = "bright_purple" }
+"boolean" = { fg = "bright_purple" }
+"constant" = { fg = "bright_purple" }
+"constant.builtin" = { fg = "bright_purple" }
+"constant.macro" = { fg = "bright_aqua" }
+"constant.character" = { fg = "bright_purple" }
+"constant.numeric" = { fg = "bright_purple" }
+
+"comment" = { fg = "gray" }
+"comment.documentation" = { fg = "gray" }
+"comment.todo" = { fg = "bright_yellow", modifiers = ["bold"] }
+"comment.warning" = { fg = "bright_orange", modifiers = ["bold"] }
+"comment.error" = { fg = "bright_red", modifiers = ["bold"] }
+"comment.note" = { fg = "bright_blue", modifiers = ["bold"] }
+"operator" = { fg = "bright_orange" }
+"punctuation" = { fg = "bright_orange" }
+"punctuation.delimiter" = { fg = "bright_orange" }
+"punctuation.bracket" = { fg = "bright_orange" }
+"punctuation.special" = { fg = "bright_orange" }
+
+"variable" = { fg = "light1" }
+"variable.builtin" = { fg = "bright_orange" }
+"variable.parameter" = { fg = "bright_blue" }
+"variable.member" = { fg = "bright_blue" }
+"variable.other.member" = { fg = "bright_blue" }
+"property" = { fg = "bright_blue" }
+"attribute" = { fg = "bright_aqua" }
+"attribute.builtin" = { fg = "bright_aqua" }
+"tag" = { fg = "bright_orange" }
+"tag.attribute" = { fg = "bright_blue" }
+"tag.delimiter" = { fg = "bright_orange" }
+"tag.builtin" = { fg = "bright_orange" }
+"label" = { fg = "bright_red" }
+"markup.heading" = { fg = "bright_green", modifiers = ["bold"] }
+"markup.strong" = { fg = "light0", modifiers = ["bold"] }
+"markup.italic" = { fg = "bright_yellow" }
+"markup.strikethrough" = { fg = "gray" }
+"markup.quote" = { fg = "light4" }
+"markup.link" = { fg = "bright_blue", modifiers = ["underlined"] }
+"markup.link.label" = { fg = "bright_orange" }
+"markup.link.url" = { fg = "bright_blue", modifiers = ["underlined"] }
+"markup.raw" = { fg = "bright_aqua" }
+"markup.raw.block" = { fg = "bright_aqua" }
+"markup.list" = { fg = "bright_orange" }
+"markup.list.checked" = { fg = "bright_green", modifiers = ["bold"] }
+"markup.list.unchecked" = { fg = "gray" }
+
+[palette]
+bg = "#000000"
+black = "#000000"
+dark0_hard = "#1d2021"
+dark0 = "#282828"
+dark0_soft = "#32302f"
+dark1 = "#3c3836"
+dark2 = "#504945"
+dark3 = "#665c54"
+dark4 = "#7c6f64"
+light0_hard = "#f9f5d7"
+light0 = "#fbf1c7"
+light0_soft = "#f2e5bc"
+light1 = "#ebdbb2"
+light2 = "#d5c4a1"
+light3 = "#bdae93"
+light4 = "#a89984"
+bright_red = "#fb4934"
+bright_green = "#b8bb26"
+bright_yellow = "#fabd2f"
+bright_blue = "#83a598"
+bright_purple = "#d3869b"
+bright_aqua = "#8ec07c"
+bright_orange = "#fe8019"
+neutral_red = "#cc241d"
+neutral_green = "#98971a"
+neutral_yellow = "#d79921"
+neutral_blue = "#458588"
+neutral_purple = "#b16286"
+neutral_aqua = "#689d6a"
+neutral_orange = "#d65d0e"
+gray = "#928374"

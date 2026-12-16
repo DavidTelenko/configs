@@ -1,0 +1,82 @@
+# Per-language formatters (mirrors [lsp]).
+# Override any language under [format.formatters.<lang>] with a binary name or explicit path,
+# optional `args` (supports `{path}` / `$FILENAME`), `enabled`, `on_save`, and `timeout_ms`.
+[format]
+enabled = true
+on_save = true
+timeout_ms = 5000
+lsp_fallback = true
+# Optional extra binary directories searched before PATH (e.g. Neovim Mason):
+bin_dirs = [
+  "~/.local/share/nvim/mason/bin",
+  "%LOCALAPPDATA%/nvim-data/mason/bin",
+]
+
+[format.formatters.rust]
+command = "rustfmt"
+args = ["--edition", "2024"]
+
+[format.formatters.lua]
+command = "stylua"
+args = ["--stdin-filepath", "{path}", "-"]
+
+[format.formatters.python]
+command = "black"
+args = ["-q", "--stdin-filename", "{path}", "-"]
+
+[format.formatters.javascript]
+command = "oxfmt"
+args = ["--stdin-filepath", "{path}"]
+
+[format.formatters.typescript]
+command = "oxfmt"
+args = ["--stdin-filepath", "{path}"]
+
+[format.formatters.tsx]
+command = "oxfmt"
+args = ["--stdin-filepath", "{path}"]
+
+[format.formatters.json]
+command = "oxfmt"
+args = ["--stdin-filepath", "{path}"]
+
+[format.formatters.yaml]
+command = "oxfmt"
+args = ["--stdin-filepath", "{path}"]
+
+[format.formatters.html]
+command = "oxfmt"
+args = ["--stdin-filepath", "{path}"]
+
+[format.formatters.css]
+command = "oxfmt"
+args = ["--stdin-filepath", "{path}"]
+
+[format.formatters.markdown]
+command = "oxfmt"
+args = ["--stdin-filepath", "{path}"]
+
+[format.formatters.svelte]
+command = "oxfmt"
+args = ["--stdin-filepath", "{path}"]
+
+[format.formatters.bash]
+command = "shfmt"
+
+[format.formatters.go]
+command = "gofmt"
+
+[format.formatters.toml]
+command = "taplo"
+args = ["format", "-"]
+
+[format.formatters.typst]
+command = "prettypst"
+
+[format.formatters.elixir]
+command = "mix"
+args = ["format", "-"]
+
+[format.formatters.sql]
+command = "sqruff"
+args = ["fix", "-"]

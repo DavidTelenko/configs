@@ -1,0 +1,71 @@
+# Language Server Protocol configuration.
+# Override any server's `command` (name or explicit path, supports `~/...`), `args`, or `enabled`.
+[lsp]
+enabled = true
+# Optional extra binary directories searched before PATH (e.g. Neovim Mason):
+bin_dirs = [
+  "~/.local/share/nvim/mason/bin",
+  "%LOCALAPPDATA%/nvim-data/mason/bin",
+]
+
+[lsp.servers.rust]
+command = "rust-analyzer"
+
+[lsp.servers.lua]
+command = "lua-language-server"
+
+[lsp.servers.python]
+command = "pyright-langserver"
+args = ["--stdio"]
+
+[lsp.servers.go]
+command = "gopls"
+
+[lsp.servers.typescript]
+command = "tsgo"
+args = ["--lsp", "--stdio"]
+
+[lsp.servers.tsx]
+command = "tsgo"
+args = ["--lsp", "--stdio"]
+
+[lsp.servers.javascript]
+command = "tsgo"
+args = ["--lsp", "--stdio"]
+
+[lsp.servers.bash]
+command = "bash-language-server"
+args = ["start"]
+
+[lsp.servers.json]
+command = "vscode-json-language-server"
+args = ["--stdio"]
+
+[lsp.servers.yaml]
+command = "yaml-language-server"
+args = ["--stdio"]
+
+[lsp.servers.css]
+command = "vscode-css-language-server"
+args = ["--stdio"]
+
+[lsp.servers.html]
+command = "vscode-html-language-server"
+args = ["--stdio"]
+
+[lsp.servers.toml]
+command = "taplo"
+args = ["lsp", "stdio"]
+
+[lsp.servers.typst]
+command = "tinymist"
+
+[lsp.servers.svelte]
+command = "svelteserver"
+args = ["--stdio"]
+
+[lsp.servers.odin]
+command = "ols"
+
+[lsp.servers.elixir]
+command = "expert"

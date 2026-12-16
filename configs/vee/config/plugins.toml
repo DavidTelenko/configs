@@ -1,0 +1,131 @@
+# Built-in `nvim-spider` subword motions (inferred from lua/plugins/motions/spider.lua)
+[spider]
+enabled = true
+subword_movement = true
+skip_insignificant_punctuation = false
+consistent_operator_pending = false
+
+# Built-in `hop.nvim` jump motions (inferred from lua/plugins/motions/hop.lua)
+[hop]
+enabled = true
+keys = "qazwsxedcrfvtgbyhnujmikolp"
+jump_on_sole_occurrence = false
+case_insensitive = true
+dim_unmatched = true
+
+# Built-in `nvim-surround` (inferred from lua/plugins/motions/surround.lua)
+[surround]
+enabled = true
+
+[surround.aliases]
+j = ["\"", "'", "`"]
+
+# `which-key.nvim`-style live keybinding guides (inferred from lua/plugins/menus/which-key.lua)
+[which_key]
+enabled = true
+delay_ms = 200     # delay before opening popup (ms); 0 = immediate
+preset = "helix"   # "helix" (bottom-right compact popup) | "classic" (bottom columns)
+border = "rounded" # "rounded" | "plain" | "double" | "none"
+
+# Built-in `grapple.nvim` per-branch quick list (inferred from lua/plugins/menus/grapple.lua)
+[grapple]
+scope = "git_branch"       # "git_branch" | "git" | "cwd" | "global"
+quick_select = "123456789"
+width = 0.95
+height = 0.8
+border = "rounded"
+
+# `lualine.nvim`-style statusline (inferred from ~/.configs/configs/nvim/lua/plugins/core/lualine.lua)
+[lualine]
+enabled = true
+icons_enabled = true
+section_sep_left = ""
+section_sep_right = ""
+component_sep_left = ""
+component_sep_right = ""
+mode_single_char = true
+filename_path = 1
+modified_symbol = ""
+readonly_symbol = ""
+lsp_icon = ""
+lsp_done_symbol = ""
+ignore_lsp = ["emmet_language_server", "tailwindcss"]
+diff_added_symbol = " "
+diff_modified_symbol = " "
+diff_removed_symbol = " "
+section_a = ["mode"]
+section_b = ["diagnostics"]
+section_c = ["filename"]
+section_x = ["lsp_status"]
+section_y = ["diff"]
+section_z = ["location"]
+
+# Finder popup layout & looks (replicates fff.lua + telescope.lua from Neovim).
+# Colors are themed via ui.finder.bg / ui.finder.border / ui.finder.title /
+# ui.finder.prompt / ui.finder.selected / ui.finder.preview in your theme TOML.
+[finder]
+width = 1.0                     # 0.1..=1.0 fraction of terminal width
+height = 1.0                    # 0.1..=1.0 fraction of terminal height
+prompt = "> "
+pointer = ""
+show_line_numbers = false
+prompt_position = "bottom"      # "bottom" | "top"
+results_order = "bottom_to_top" # "bottom_to_top" | "top_to_bottom"
+preview_position = "right"      # "right" | "left" | "top" | "bottom" | "none"
+preview_size = 0.4              # 0.0..=0.85 fraction for preview pane
+flex_size = 100                 # stack preview vertically when width < flex_size (0 to disable)
+border = "rounded"              # "rounded" | "plain" | "double" | "none"
+
+# Built-in quickfix list (inspired by quicker.nvim)
+[quickfix]
+max_filename_width = 30
+height_ratio = 0.30
+vert_border = "┃"
+trim_leading_whitespace = "common" # "common" | "all" | "none"
+autosave = "unmodified"            # "unmodified" | "always" | "never"
+export_path = ".vee-quickfix"
+
+# Inline code completions (replicates nvim-cmp source groups & priorities).
+[cmp]
+enabled = true
+auto_trigger = true
+min_keyword_length = 1
+max_items = 20
+
+[[cmp.sources]]
+name = "lsp"
+group_index = 1
+priority = 1000
+keyword_length = 1
+
+[[cmp.sources]]
+name = "path"
+group_index = 2
+priority = 700
+keyword_length = 0
+
+[[cmp.sources]]
+name = "buffer"
+group_index = 2
+priority = 500
+keyword_length = 2
+
+# Built-in `nvim-autopairs` + smart Enter indentation in brackets & Tree-sitter blocks
+[autopairs]
+enabled = true
+map_cr = true
+map_bs = true
+enable_moveright = true
+enable_check_bracket_line = true
+enable_bracket_in_quote = true
+check_ts = true
+cmp_confirm_parens = true
+disable_in_oil = true
+
+# Built-in `snacks.indent`-style vertical indent guides & focused scope highlight
+[indent]
+enabled = true
+char = "│"
+scope_enabled = true
+scope_char = "│"
+scope_only_current = true

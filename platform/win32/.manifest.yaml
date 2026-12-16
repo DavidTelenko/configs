@@ -5,13 +5,13 @@
 
 platform: windows
 shell: [powershell, -NoProfile, -Command]
-path: [~/scoop/shims]
+path: [~/scoop/shims, ~/.cargo/bin]
 config: ~/AppData/Roaming
 bin: ~/.local/bin
 
 systems:
   windows:
-    managers: [scoop, winget, npm, powershell]
+    managers: [scoop, winget, cargo, npm, powershell]
 
 managers:
   scoop:
@@ -41,6 +41,11 @@ managers:
   winget:
     check: if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { exit 1 }
     install: winget install --id {pkg} --exact --silent --accept-source-agreements --accept-package-agreements; exit $LASTEXITCODE
+
+  cargo:
+    requires: [rustup]
+    setup: rustup default stable; exit $LASTEXITCODE
+    install: cargo install --locked {pkg}; exit $LASTEXITCODE
 
   npm:
     requires: [nodejs]
@@ -81,6 +86,8 @@ packages:
     scoop: true
   nsis:
     scoop: { repo: extras }
+  rustup:
+    scoop: true
   uv:
     scoop: true
 
@@ -222,6 +229,8 @@ packages:
     scoop: true
   opencode:
     npm: "@opencode/cli"
+  vee:
+    cargo: "--git https://github.com/DavidTelenko/vee"
 
   # documents
   mupdf:
@@ -313,6 +322,7 @@ mounts:
     target: ~/AppData/Local/Microsoft/PowerToys/Keyboard Manager/default.json
   rio: ~/AppData/Local/rio
   ttyper: true
+  vee: true
   wezterm: ~/.config/wezterm
   windows-terminal:
     source: windows-terminal/winterm.json

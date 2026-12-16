@@ -1,0 +1,63 @@
+# vee reference configuration ($XDG_CONFIG_HOME/vee/config.toml or ~/.config/vee/config.toml)
+# Theme files live in <config_dir>/themes/<name>.toml (Helix TOML format).
+# Built-in themes: "gruvbox" (pure black #000000 bg), "gruvbox-transparent", "default"
+
+theme = "gruvbox"
+
+# Modular configuration files merged in order (keys in this file override imported files).
+imports = [
+  "config/treesitter.toml",
+  "config/lsp.toml",
+  "config/format.toml",
+  "config/plugins.toml",
+  "config/keymaps.toml",
+]
+
+[editor]
+show_line_numbers = true          # inferred from ~/.configs/configs/nvim/lua/configs/options.lua
+relative_line_numbers = false
+show_signcolumn = true
+nerd_font = true
+scrolloff = 8
+tab_size = 4
+leader = " "
+trim_trailing_whitespace = true
+enable_lsp = true
+wrap = true
+highlight_yank = true
+highlight_yank_timeout_ms = 200
+hide_cmdline = true
+clipboard = "unnamedplus"         # "unnamedplus" (system clipboard) | "none" (only "+ / "*)
+undofile = true                   # persist compressed non-linear undo history across restarts
+ignorecase = true                 # case-insensitive search (inferred from options.lua)
+smartcase = true                  # case-sensitive when pattern has uppercase (inferred from options.lua)
+center_on_half_page_scroll = true # center cursor (`zz`) on half_page_up / half_page_down
+
+# Per-mode terminal cursor shapes (like Neovim `guicursor`: "block" | "bar" | "underline" | "blinking_bar" ...)
+[cursor]
+normal = "block"
+insert = "bar"
+visual = "block"
+replace = "underline"
+command = "bar"
+
+# Invisible whitespace symbols (replicates Neovim `list = true`, `listchars = 'tab:· ,trail:·,nbsp:+,space:·'`)
+[listchars]
+enabled = true
+space = "·"
+tab = "·"
+trail = "·"
+nbsp = "+"
+
+# Zen mode settings (inferred from ~/.configs/configs/nvim/lua/helpers/zen.lua)
+[zen]
+start_enabled = true
+show_line_numbers = false
+show_signcolumn = true    # keeps left git status & diagnostic signs visible in zen mode
+show_listchars = false    # hide invisible whitespace symbols in zen mode; show only when off
+
+# Automatic buffer saving (`off` | `on_focus_lost` | `on_insert_leave` | `on_mode_change` | `on_buffer_switch` | `after_delay`)
+[auto_save]
+mode = "on_mode_change"
+delay_ms = 1000
+format_on_auto_save = false

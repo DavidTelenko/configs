@@ -431,6 +431,8 @@ packages:
   opencode:
     yay: opencode-beta
     npm: "@opencode/cli"
+  vee:
+    cargo: "--git https://github.com/DavidTelenko/vee"
 
   # media
   cmus:
@@ -528,6 +530,7 @@ mounts:
   ttyper: true
   tuicr: true
   vcmi: true
+  vee: true
   waybar: true
   wezterm: true
   zellij: true

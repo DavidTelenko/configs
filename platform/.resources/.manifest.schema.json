@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/davidtelenko/configs/platform/.manifest.schema.json",
+  "$id": "https://github.com/davidtelenko/configs/platform/.resources/.manifest.schema.json",
   "title": "Platform manifest",
   "description": "Packages installed, configs mounted and tweaks applied by `platform/bootstrap.nu` on one platform. Each package is installed with the first manager in priority order that has an entry for it.",
   "type": "object",

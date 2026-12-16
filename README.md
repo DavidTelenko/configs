@@ -9,10 +9,10 @@ It is constantly updating and is not a place familiar with stability.
 ```
 configs/             config files, one directory per app
 platform/
-  .manifest.schema.json  schema shared by the platform manifests
+  .resources/            shared schema and assets (icons)
   bootstrap.nu           installs packages, mounts configs and applies tweaks from a manifest
   linux/                 bootstrap.sh entry script, .manifest.yaml, local/bin scripts
-  darwin/                bootstrap.sh entry script, .manifest.yaml
+  darwin/                bootstrap.sh entry script, .manifest.yaml, local/bin scripts
   win32/                 bootstrap.ps1 entry script, .manifest.yaml, local/bin scripts
 ```
 
@@ -88,7 +88,7 @@ Common flags:
 
 # Manifest
 
-Everything the bootstrap does is described in one manifest per platform, [Linux](platform/linux/.manifest.yaml), [macOS](platform/darwin/.manifest.yaml) and [Windows](platform/win32/.manifest.yaml). The bootstrap picks the one of the current OS, the fields are documented in [platform/.manifest.schema.json](platform/.manifest.schema.json):
+Everything the bootstrap does is described in one manifest per platform, [Linux](platform/linux/.manifest.yaml), [macOS](platform/darwin/.manifest.yaml) and [Windows](platform/win32/.manifest.yaml). The bootstrap picks the one of the current OS, the fields are documented in [platform/.resources/.manifest.schema.json](platform/.resources/.manifest.schema.json):
 
 - `platform`, `shell`, `prepare`, `path`, `config`, `bin`, `bin_strip` - the platform itself: the shell commands run in, a check run before changing anything, `PATH` additions, the default config directory, the directory scripts are linked into and the extensions dropped from their names
 - `systems` - the ordered list of package managers to use, Linux has several systems detected from `/etc/os-release`

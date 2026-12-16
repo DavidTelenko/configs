@@ -503,7 +503,7 @@ def load [
   let manifest_path = $manifest | default (default-manifest) | path expand
   let manifest = open $manifest_path
   let dir = $manifest_path | path dirname
-  let schema_path = $dir | path dirname | path join .manifest.schema.json
+  let schema_path = $dir | path dirname | path join .resources .manifest.schema.json
 
   mut errors = validate $manifest $dir
   if ($errors | is-empty) and ($schema_path | path exists) {

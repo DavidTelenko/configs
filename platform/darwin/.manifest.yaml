@@ -1,7 +1,7 @@
-# yaml-language-server: $schema=../.manifest.schema.json
+# yaml-language-server: $schema=../.resources/.manifest.schema.json
 # cspell:disable
 # macOS manifest, consumed by `../bootstrap.nu`.
-# Field documentation lives in `../.manifest.schema.json`.
+# Field documentation lives in `../.resources/.manifest.schema.json`.
 
 platform: macos
 shell: [sh, -c]
@@ -300,3 +300,7 @@ mounts:
   vee: true
   wezterm: true
   zellij: true
+
+tweaks:
+  # linked one by one into `bin`, paths are relative to this file
+  scripts: [local/bin]

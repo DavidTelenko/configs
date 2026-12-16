@@ -1,7 +1,7 @@
-# yaml-language-server: $schema=../.manifest.schema.json
+# yaml-language-server: $schema=../.resources/.manifest.schema.json
 # cspell:disable
 # Linux manifest, consumed by `../bootstrap.nu`.
-# Field documentation lives in `../.manifest.schema.json`.
+# Field documentation lives in `../.resources/.manifest.schema.json`.
 
 platform: linux
 shell: [sh, -c]

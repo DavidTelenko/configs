@@ -22,15 +22,15 @@ args = ["--stdio"]
 command = "gopls"
 
 [lsp.servers.typescript]
-command = "tsgo"
+command = "tsc"
 args = ["--lsp", "--stdio"]
 
 [lsp.servers.tsx]
-command = "tsgo"
+command = "tsc"
 args = ["--lsp", "--stdio"]
 
 [lsp.servers.javascript]
-command = "tsgo"
+command = "tsc"
 args = ["--lsp", "--stdio"]
 
 [lsp.servers.bash]

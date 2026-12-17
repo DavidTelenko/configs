@@ -283,6 +283,9 @@ packages:
 mounts:
   # `true` mounts configs/<name> to <config>/<name>, a string is the target path
 
+  agy:
+    source: agy/AGENTS.md
+    target: ~/.gemini/config/AGENTS.md
   alacritty: true
   broot: ~/AppData/Roaming/dystroy/broot
   chrome:

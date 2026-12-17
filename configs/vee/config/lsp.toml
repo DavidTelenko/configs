@@ -69,3 +69,4 @@ command = "ols"
 
 [lsp.servers.elixir]
 command = "expert"
+args = ["--stdio"]

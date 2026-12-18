@@ -90,6 +90,8 @@ packages:
     scoop: true
   uv:
     scoop: true
+  python:
+    scoop: true
 
   # system
   autohidemousecursor:

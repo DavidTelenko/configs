@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "YouTube External Progress Bar",
+  "name": "YouTube Inline Controls",
   "version": "1.0.0",
-  "description": "Displays a super thin video progress line outside and directly below the YouTube player.",
+  "description": "Removes YouTube video overlay controls outside fullscreen and places a hoverable thin progress bar and controls directly below the video.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",

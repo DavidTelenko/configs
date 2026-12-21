@@ -1,0 +1,178 @@
+/* YouTube Inline Controls — moves player controls & progress bar below video outside fullscreen */
+
+/* Reserve vertical space below the player host and allow the inline bar to extend beneath it */
+[data-yt-inline-controls-host="true"] {
+  position: relative;
+  z-index: 2;
+  overflow: visible !important;
+}
+
+/* Default view: padding-bottom avoids collapsing with #below's top margin */
+[data-yt-inline-controls-host="true"][data-yt-inline-controls-theater="false"] {
+  padding-bottom: var(--yt-ic-bar-height, 0px) !important;
+}
+
+/* Theater mode: margin-bottom preserves #full-bleed-container's explicit video height */
+[data-yt-inline-controls-host="true"][data-yt-inline-controls-theater="true"] {
+  margin-bottom: var(--yt-ic-bar-height, 0px) !important;
+}
+
+[data-yt-inline-controls-host="true"] #player-container-outer,
+[data-yt-inline-controls-host="true"] #player-container-inner,
+[data-yt-inline-controls-host="true"] #player-container,
+[data-yt-inline-controls-host="true"] #player-full-bleed-container,
+[data-yt-inline-controls-host="true"] ytd-player#ytd-player,
+[data-yt-inline-controls-host="true"] ytd-player#ytd-player #container,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) {
+  overflow: visible !important;
+}
+
+/* Clip the video canvas cleanly without clipping the inline bar below #movie_player */
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .html5-video-container {
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-cued-thumbnail-overlay {
+  overflow: hidden !important;
+}
+
+/* Default watch view: rounded top corners on video, rounded bottom corners on inline bar */
+[data-yt-inline-controls-host="true"][data-yt-inline-controls-theater="false"] ytd-player#ytd-player,
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-theater="false"]:not(.ytp-fullscreen),
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-theater="false"]:not(.ytp-fullscreen) .html5-video-container,
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-theater="false"]:not(.ytp-fullscreen) .ytp-cued-thumbnail-overlay {
+  border-radius: 12px 12px 0 0 !important;
+}
+
+/* When controls are hidden (e.g. unstarted state), keep full rounded corners in default view */
+[data-yt-inline-controls-host="true"][data-yt-inline-controls-theater="false"][data-yt-inline-controls-visible="false"] ytd-player#ytd-player,
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-theater="false"][data-yt-inline-controls-visible="false"]:not(.ytp-fullscreen),
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-theater="false"][data-yt-inline-controls-visible="false"]:not(.ytp-fullscreen) .html5-video-container,
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-theater="false"][data-yt-inline-controls-visible="false"]:not(.ytp-fullscreen) .ytp-cued-thumbnail-overlay {
+  border-radius: 12px !important;
+}
+
+/* Theater mode: flush square edges */
+[data-yt-inline-controls-host="true"][data-yt-inline-controls-theater="true"] ytd-player#ytd-player,
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-theater="true"]:not(.ytp-fullscreen),
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-theater="true"]:not(.ytp-fullscreen) .html5-video-container,
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-theater="true"]:not(.ytp-fullscreen) .ytp-cued-thumbnail-overlay {
+  border-radius: 0 !important;
+}
+
+/* Remove overlay controls, gradients, and fullscreen-only grid from the video surface */
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-gradient-top,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-gradient-bottom,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-chrome-top,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-fullscreen-grid,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-ad-persistent-progress-bar-container {
+  display: none !important;
+}
+
+/* Full-width background strip for the inline bar directly beneath the video */
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-visible="true"]:not(.ytp-fullscreen)::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: var(--yt-ic-bar-height, 0px);
+  background: #0f0f0f;
+  border-radius: 0 0 12px 12px;
+  z-index: 58;
+  visibility: visible;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+html:not([dark]) #movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-visible="true"]:not(.ytp-fullscreen)::after {
+  background: #141414;
+}
+
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-theater="true"][data-yt-inline-controls-visible="true"]:not(.ytp-fullscreen)::after {
+  border-radius: 0;
+}
+
+/* Position YouTube's native bottom chrome (thin progress bar + controls) directly below the video */
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-visible="true"]:not(.ytp-fullscreen) .ytp-chrome-bottom {
+  bottom: calc(-1 * var(--yt-ic-bar-height, 62px)) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  cursor: default !important;
+  overflow: visible !important;
+  transition: none !important;
+  text-shadow: none !important;
+}
+
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-visible="true"]:not(.ytp-fullscreen) .ytp-chrome-bottom .ytp-autohide-fade-transition {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transition: none !important;
+}
+
+/* Keep the progress bar & SponsorBlock overlays/highlights unclipped and readable */
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-progress-bar-container,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-progress-bar,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) #previewbar {
+  overflow: visible !important;
+}
+
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-progress-bar-container {
+  cursor: pointer;
+}
+
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-progress-list {
+  background: rgba(255, 255, 255, 0.22) !important;
+}
+
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-load-progress {
+  background: rgba(255, 255, 255, 0.38) !important;
+}
+
+/* Thin idle progress bar: hide scrubber dot until hovering/dragging/focusing the progress bar */
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen):not(.ytp-drag):not(.ytp-progress-bar-hover):not(.ytp-progress-bar-focus)
+  .ytp-progress-bar-container:not(:hover)
+  .ytp-scrubber-button {
+  transform: scale(0) !important;
+}
+
+/* Strip frosted-glass pill clutter from ytp-delhi-modern controls on the solid inline bar */
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen).ytp-delhi-modern .ytp-chrome-controls .ytp-right-controls,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen).ytp-delhi-modern .ytp-chrome-controls .ytp-play-button,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen).ytp-delhi-modern .ytp-chrome-controls .ytp-next-button:not(.ytp-miniplayer-button-container > *),
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen).ytp-delhi-modern .ytp-chrome-controls .ytp-prev-button:not(.ytp-miniplayer-button-container > *),
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen).ytp-delhi-modern .ytp-chrome-controls .ytp-volume-area,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen).ytp-delhi-modern .ytp-left-controls .ytp-mute-button.ytp-standalone-mute-button,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen).ytp-delhi-modern .ytp-time-wrapper:not(.ytp-miniplayer-ui *),
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen).ytp-delhi-modern .ytp-chapter-container,
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen).ytp-delhi-modern .ytp-clip .ytp-clip-watch-full-video-button {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen).ytp-delhi-modern .ytp-chrome-controls svg {
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+
+/* Anchor settings menu right above the bottom of the video instead of floating high */
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-settings-menu {
+  bottom: 8px !important;
+}
+
+/* Shift hover tooltips down to sit cleanly above the inline progress bar / buttons
+   Uses CSS `translate` so it composes cleanly with SponsorBlock's `transform: translateY(-1em)` */
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .ytp-tooltip {
+  translate: 0 var(--yt-ic-tooltip-offset, 54px);
+}
+
+/* Keep bottom captions calmly anchored near the bottom edge of the video */
+#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen) .caption-window.ytp-caption-window-bottom {
+  margin-bottom: 12px !important;
+}

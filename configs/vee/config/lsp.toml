@@ -49,9 +49,15 @@ args = ["--stdio"]
 command = "vscode-css-language-server"
 args = ["--stdio"]
 
-[lsp.servers.html]
+[[lsp.servers.html]]
 command = "vscode-html-language-server"
 args = ["--stdio"]
+display_name = "html-ls"
+
+[[lsp.servers.html]]
+command = "emmet-language-server"
+args = ["--stdio"]
+display_name = "emmet"
 
 [lsp.servers.toml]
 command = "taplo"

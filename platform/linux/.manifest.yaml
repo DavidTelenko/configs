@@ -439,10 +439,10 @@ packages:
     pacman: true
     dnf: { repo: rpmfusion-free }
     apt: true
-  media-overlay:
-    cargo: "--git https://github.com/DavidTelenko/media-overlay"
+  media-ctl:
+    cargo: "--git https://github.com/DavidTelenko/media-overlay media-ctl"
     hooks:
-      post: media-overlay setup
+      post: media-ctl setup
   mpv:
     pacman: true
     dnf: true
@@ -523,7 +523,7 @@ mounts:
       sudo rm -f /etc/keyd/default.conf
       sudo systemctl restart keyd
   kitty: true
-  media-overlay: true
+  media-ctl: true
   mpv: true
   nushell: true
   nvim: true

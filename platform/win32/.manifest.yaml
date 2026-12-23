@@ -249,6 +249,21 @@ packages:
   # media
   ffmpeg:
     scoop: true
+  media-ctl:
+    cargo:
+      run: |
+        $fxc = $env:GPUI_FXC_PATH
+        if (-not $fxc -or -not (Test-Path $fxc)) {
+          $cmd = Get-Command fxc.exe -ErrorAction SilentlyContinue
+          $fxc = if ($cmd) { $cmd.Source } else {
+            Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\fxc.exe' -ErrorAction SilentlyContinue |
+              Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          }
+        }
+        if ($fxc) { $env:GPUI_FXC_PATH = $fxc } else { $env:CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS = 'true' }
+        cargo install --locked --git https://github.com/DavidTelenko/media-overlay media-ctl; exit $LASTEXITCODE
+    hooks:
+      post: media-ctl setup; exit $LASTEXITCODE
   mpv:
     scoop: { repo: extras }
   musikcube:
@@ -307,6 +322,7 @@ mounts:
   helix: true
   kanata: true
   keymapper: true
+  media-ctl: true
   mpv: ~/scoop/persist/mpv/portable_config
   musikcube: true
   nushell: true

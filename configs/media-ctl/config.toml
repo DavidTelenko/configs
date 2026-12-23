@@ -1,4 +1,4 @@
-# media-overlay configuration
+# media-ctl configuration
 # Available built-in themes: "gruvbox", "midnight"
 theme = "gruvbox"
 volume_step = 5

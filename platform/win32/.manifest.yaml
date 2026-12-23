@@ -94,15 +94,6 @@ packages:
     scoop: true
 
   # system
-  autohidemousecursor:
-    powershell:
-      check: if (-not (Test-Path 'C:\Program Files\AutoHideMouseCursor\AutoHideMouseCursor_x64.exe')) { exit 1 }
-      run: |
-        $zip = Join-Path $env:TEMP 'AutoHideMouseCursor.zip'
-        Invoke-WebRequest -UseBasicParsing https://www.softwareok.com/Download/AutoHideMouseCursor_x64.zip -OutFile $zip
-        Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile', '-Command', "Expand-Archive -Force '$zip' 'C:\Program Files\AutoHideMouseCursor'"
-        Remove-Item $zip
-        if (-not (Test-Path 'C:\Program Files\AutoHideMouseCursor\AutoHideMouseCursor_x64.exe')) { exit 1 }
   dark:
     scoop: true
   dependencies:
@@ -366,7 +357,18 @@ tweaks:
     PowerToys:
       program: ~/scoop/apps/powertoys/current/PowerToys.exe
     AutoHideMouseCursor:
-      program: C:/Program Files/AutoHideMouseCursor/AutoHideMouseCursor_x64.exe
+      program: C:/Windows/System32/conhost.exe
+      args:
+        [
+          --headless,
+          powershell.exe,
+          -NoProfile,
+          -NonInteractive,
+          -ExecutionPolicy,
+          Bypass,
+          -Command,
+          '& (Join-Path $HOME .local\bin\auto-hide-mouse-cursor.ps1) -Run',
+        ]
     HideVolumeOSD:
       program: C:/Windows/System32/conhost.exe
       args:
@@ -414,3 +416,7 @@ tweaks:
       check: "& '{dir}\\local\\bin\\toggle-taskbar.ps1' -Status"
       run: "& '{dir}\\local\\bin\\toggle-taskbar.ps1' -Hide"
       undo: "& '{dir}\\local\\bin\\toggle-taskbar.ps1' -Show"
+    auto-hide-mouse-cursor:
+      check: "& '{dir}\\local\\bin\\auto-hide-mouse-cursor.ps1' -Status"
+      run: "& '{dir}\\local\\bin\\auto-hide-mouse-cursor.ps1' -Start"
+      undo: "& '{dir}\\local\\bin\\auto-hide-mouse-cursor.ps1' -Stop"

@@ -422,3 +422,16 @@ tweaks:
       check: "& '{dir}\\local\\bin\\auto-hide-mouse-cursor.ps1' -Status"
       run: "& '{dir}\\local\\bin\\auto-hide-mouse-cursor.ps1' -Start"
       undo: "& '{dir}\\local\\bin\\auto-hide-mouse-cursor.ps1' -Stop"
+    poe2-item-filter:
+      check: |
+        $path = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "My Games\Path of Exile 2\NeverSink's filter 2 - 2-SEMI-STRICT.filter"
+        if (-not (Test-Path -LiteralPath $path)) { exit 1 }
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $dir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\Path of Exile 2'
+        New-Item -ItemType Directory -Force $dir | Out-Null
+        $dest = Join-Path $dir "NeverSink's filter 2 - 2-SEMI-STRICT.filter"
+        Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/NeverSinkDev/NeverSink-Filter-for-PoE2/main/NeverSink's%20filter%202%20-%202-SEMI-STRICT.filter" -OutFile $dest
+      undo: |
+        $path = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "My Games\Path of Exile 2\NeverSink's filter 2 - 2-SEMI-STRICT.filter"
+        Remove-Item -LiteralPath $path -Force -ErrorAction Stop

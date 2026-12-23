@@ -145,9 +145,9 @@ C-c = "oil_close"
 # Supports immediate Ex commands (`":Git ..."`) and cmdline prefill (`"prompt:Git ..."` or `{ prompt = "Git ..." }`)
 # with template variables: `<commit>`, `<file>`, `<branch>`, `<head>`, `<upstream>`, `<stash>`, `<section>`, `<cword>`, `<root>`, `<line>` (and `{var}` forms).
 [keys.fugitive]
-gd = ":Git show <cword>"
-gD = ":Git show --name-only <cword>"
-rI = ":Git restack"
+gd = ":git show <cword>"
+gD = ":git show --name-only <cword>"
+rI = ":git restack"
 # Built-in `X` already discards files/hunks and prefills `:Git reset <commit>^` on commits.
 # X = "prompt:Git reset <commit>^"
 

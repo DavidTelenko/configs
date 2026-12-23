@@ -53,7 +53,7 @@ def _ensure_resvg_py():
             if uv:
                 env = dict(os.environ, CHROME_BUILD_UV_REEXEC="1")
                 res = subprocess.run(
-                    [uv, "run", "--with", "resvg-py", "python3", *sys.argv],
+                    [uv, "run", "--with", "resvg-py", "python", *sys.argv],
                     env=env,
                 )
                 sys.exit(res.returncode)

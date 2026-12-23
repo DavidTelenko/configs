@@ -217,6 +217,12 @@ packages:
     apt: true
     asdf: true
     prefer: asdf
+  python:
+    pacman: python python-pip
+    dnf: python3 python3-pip
+    apt: python3 python3-pip
+    hooks:
+      post: python3 -c "import resvg_py" 2>/dev/null || python3 -m pip install --user --break-system-packages resvg-py || python3 -m pip install --user resvg-py
   rustup:
     pacman: true
     dnf: true

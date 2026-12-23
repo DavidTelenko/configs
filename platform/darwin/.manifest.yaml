@@ -112,6 +112,10 @@ packages:
     asdf: true
     brew: node
     prefer: asdf
+  python:
+    brew: true
+    hooks:
+      post: python3 -c "import resvg_py" 2>/dev/null || python3 -m pip install --user --break-system-packages resvg-py || python3 -m pip install --user resvg-py
   rustup:
     brew: true
   uv:

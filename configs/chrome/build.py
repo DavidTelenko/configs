@@ -91,12 +91,12 @@ def main() -> int:
     parser.add_argument(
         "--install",
         action="store_true",
-        help="Pack .crx files and install into /opt/google/chrome/extensions (Linux)",
+        help="Pack .crx files (and install into /opt/google/chrome/extensions on Linux)",
     )
     parser.add_argument(
         "--uninstall",
         action="store_true",
-        help="Remove installed extensions from /opt/google/chrome/extensions and clean build",
+        help="Remove installed extensions (Linux) and clean build artifacts",
     )
     parser.add_argument(
         "--check",

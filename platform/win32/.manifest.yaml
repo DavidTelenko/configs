@@ -90,10 +90,10 @@ packages:
     scoop: true
   uv:
     scoop: true
+    hooks:
+      post: python -c "import resvg_py" 2>$null; if ($LASTEXITCODE -ne 0) { uv pip install --system resvg-py; exit $LASTEXITCODE }
   python:
     scoop: true
-    hooks:
-      post: python -c "import resvg_py" 2>$null; if ($LASTEXITCODE -ne 0) { python -m pip install resvg-py; exit $LASTEXITCODE }
 
   # system
   dark:

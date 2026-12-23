@@ -59,7 +59,7 @@ def _ensure_resvg_py():
                 sys.exit(res.returncode)
         print(
             "error: an SVG renderer is required (install `resvg`, `librsvg`, "
-            "`uv`, or `pip install resvg-py`).",
+            "`uv`, or `uv pip install --system resvg-py`).",
             file=sys.stderr,
         )
         sys.exit(1)

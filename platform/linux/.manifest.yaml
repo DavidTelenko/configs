@@ -218,15 +218,21 @@ packages:
     asdf: true
     prefer: asdf
   python:
-    pacman: python python-pip
-    dnf: python3 python3-pip
-    apt: python3 python3-pip
-    hooks:
-      post: python3 -c "import resvg_py" 2>/dev/null || python3 -m pip install --user --break-system-packages resvg-py || python3 -m pip install --user resvg-py
+    pacman: true
+    dnf: python3
+    apt: python3
   rustup:
     pacman: true
     dnf: true
     apt: true
+  uv:
+    pacman: true
+    dnf: true
+    script:
+      check: command -v uv
+      run: curl -LsSf https://astral.sh/uv/install.sh | sh
+    hooks:
+      post: python3 -c "import resvg_py" 2>/dev/null || sudo "$(command -v uv)" pip install --system --break-system-packages resvg-py
 
   # system
   acpi:

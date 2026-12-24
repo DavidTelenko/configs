@@ -188,11 +188,11 @@ def ndict [query: string] {
   dict $query | nvim -R
 }
 
-def "from gif"  [] { imgcat }
-def "from jpeg" [] { imgcat }
-def "from jpg"  [] { imgcat }
-def "from png"  [] { imgcat }
-def "from webp" [] { imgcat }
+def "from gif"  [] { kitten icat }
+def "from jpeg" [] { kitten icat }
+def "from jpg"  [] { kitten icat }
+def "from png"  [] { kitten icat }
+def "from webp" [] { kitten icat }
 def "from mp3"  [] { $in | ffplay -autoexit -nodisp - }
 def "from flac" [] { $in | ffplay -autoexit -nodisp - }
 def "from wav"  [] { $in | ffplay -autoexit -nodisp - }

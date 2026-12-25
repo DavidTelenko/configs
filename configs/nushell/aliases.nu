@@ -217,7 +217,8 @@ alias patha = pc path add
 alias pathr = pc path remove
 alias pathls = pc path list
 
-alias v = nvim .
+# alias v = nvim .
+alias v = vee
 alias c = clear
 
 alias lsg = grid-ls
@@ -230,10 +231,6 @@ alias dp = wiztree-pic
 alias rs = record-screen
 alias lg = lazygit
 alias vi = nvim
-alias dnf = sudo dnf
-alias apt = sudo apt
-alias `apt search` = ^apt search
-alias `apt list` = ^apt list
 alias ':q' = exit
 
 alias "scoop search" = __scoop_search
@@ -248,8 +245,9 @@ alias jmplst = nvim $env.JUMP_LIST
 alias clear = echo "please stop obsessive clearing all the time!"
 alias no = yes n
 
-const windows_aliases = if $nu.os-info.name == 'windows' {
-  [$nushellDir, aliases.windows.nu] | path join
+const platform_aliases_path = [$nushellDir, aliases, $"($nu.os-info.family).nu"] | path join
+const platform_aliases = if ($platform_aliases_path | path exists) {
+  $platform_aliases_path
 } else { null }
 
-source $windows_aliases
+source $platform_aliases

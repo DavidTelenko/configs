@@ -68,6 +68,9 @@ let theme = {
 #     carapace $spans.0 nushell $spans | from json
 # }
 
+# Preserve hooks registered in env.nu before initializing config record
+let existing_hooks = ($env.config?.hooks? | default {})
+
 # The default config record. This is where much of your global configuration is setup.
 $env.config = {
   show_banner: false # true or false to enable or disable the welcome banner at startup
@@ -190,9 +193,7 @@ $env.config = {
   use_kitty_protocol: false # enables keyboard enhancement protocol implemented by kitty console, only if your terminal support this.
   highlight_resolved_externals: true # true enables highlighting of external commands in the repl resolved by which.
 
-  hooks: {
-    display_output: "if (term size).columns >= 100 { table -e } else { table }" # run to display the output of a pipeline
-  }
+  hooks: ($existing_hooks | upsert display_output "if (term size).columns >= 100 { table -e } else { table }")
 
   menus: [
     # Configuration for default nushell menus

@@ -1,7 +1,9 @@
 use './dirs.nu' *
 const core = [$modules, core.nu] | path join
+const envops = [$modules, envops.nu] | path join
 
 use $core *
+use $envops
 
 def git_head [] {
   if ('.git' | path exists) {
@@ -36,6 +38,8 @@ $env.config = (
   $env.config?
   | default {}
   | upsert hooks { default {} }
+  | upsert hooks.pre_prompt { default [] }
+  | upsert hooks.pre_execution { default [] }
   | upsert hooks.env_change { default {} }
   | upsert hooks.env_change.PWD { default [] }
 )
@@ -112,11 +116,8 @@ $env.NU_PLUGIN_DIRS = [
   ($nu.default-config-dir | path join 'plugins') # add <nushell-config-dir>/plugins
 ]
 
-user-env | load-env
-
-$env.config.hooks.env_change.PWD ++= [{||
-  local-env | load-env
-}]
+envops sync-user-env
+envops install-hooks
 
 if not (is-windows) {
   # Assume apple silicon
@@ -157,7 +158,7 @@ if not (is-windows) {
     [$env.HOME go bin]
   ] | each { path join }
 
-  $env.PATH ++= (user-path)
+  $env.PATH ++= (envops user-path)
 }
 
 if (is-windows) {

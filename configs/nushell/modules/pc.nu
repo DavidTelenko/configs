@@ -196,7 +196,7 @@ def env_entry_pattern [name: string] {
 }
 
 # Env and path implementation shared by unix platforms, values are persisted
-# to .env and .path files (see user-env and user-path in core.nu)
+# to .env and .path files (see user-env and user-path in envops.nu)
 def unix_pc_impl [] {{
   env_add: { |name, value|
     if $value =~ '[\r\n]' {

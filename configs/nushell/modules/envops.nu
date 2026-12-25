@@ -12,8 +12,12 @@ def read-lines [path: string] {
   | uniq
 }
 
+def is-env-file [path: string] {
+  ($path | path exists) and (($path | path expand | path type) == 'file')
+}
+
 def file-hash [path: string] {
-  if ($path | path exists) and (($path | path type) == 'file') {
+  if (is-env-file $path) {
     open --raw $path | hash md5
   } else {
     null
@@ -80,7 +84,7 @@ def strip-quotes [val: string] {
 
 # Parse a .env file into a record of key-value strings.
 export def parse-env [path: string] {
-  if not (($path | path exists) and (($path | path type) == 'file')) {
+  if not (is-env-file $path) {
     return {}
   }
 
@@ -110,7 +114,7 @@ export def user-env [root?: string] {
 export def user-path [root?: string] {
   let base = (resolve-user-root $root)
   let path_file = ([$base '.path'] | path join)
-  if ($path_file | path exists) and (($path_file | path type) == 'file') {
+  if (is-env-file $path_file) {
     read-lines $path_file | str trim | where $it != ''
   } else {
     []
@@ -129,7 +133,7 @@ export def local-env-files [
   local-env-dirs $target
   | each { |d| [$d '.env'] | path join }
   | where { |f|
-    ($f | path exists) and (($f | path type) == 'file') and (($f | path expand) != $user_env_file)
+    (is-env-file $f) and (($f | path expand) != $user_env_file)
   }
 }
 

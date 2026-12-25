@@ -7,7 +7,7 @@ Environment loading and live reloading are handled by [`modules/envops.nu`](./mo
 ### `user-env` (global, no overlay)
 
 - Loads machine-local variables from `<repo-root>/.env` (e.g. `~/.configs/.env`) directly into `$env` on shell startup.
-- Automatically reloads silently on `pre_prompt` whenever `<repo-root>/.env` changes (including edits made via `pc env add/remove`).
+- Automatically reloads silently on `pre_prompt` and `pre_execution` whenever `<repo-root>/.env` changes (including edits made in another terminal or via `pc env add/remove`).
 - Tracks keys it owns and their previous values so keys deleted from `<repo-root>/.env` are unset (or restored to their pre-existing value) on reload.
 
 ### `local-env` (`local-env` overlay)
@@ -19,7 +19,7 @@ Environment loading and live reloading are handled by [`modules/envops.nu`](./mo
   - Always skips `<repo-root>/.env` so `user-env` is never duplicated into `local-env`.
   - Follows symlinked `.env` files.
 - **Auto-reload & cleanup**:
-  - Triggered on `env_change.PWD` and `pre_prompt` (silent by default).
+  - Triggered on `env_change.PWD`, `pre_prompt`, and `pre_execution` (silent by default), so external edits are picked up immediately on the very next command.
   - Editing, adding, or removing any `.env` file in the active chain reloads the `local-env` overlay automatically.
   - Leaving the directory/repo hides the `local-env` overlay (`overlay hide --keep-custom --keep-env`), cleanly removing local variables and restoring shadowed ones without losing `$env.PWD`, manually set env vars, or custom commands.
 

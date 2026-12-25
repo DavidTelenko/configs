@@ -377,6 +377,7 @@ export def --env install-hooks [root?: string] {
     | default {}
     | upsert hooks { default {} }
     | upsert hooks.pre_prompt { default [] }
+    | upsert hooks.pre_execution { default [] }
     | upsert hooks.env_change { default {} }
     | upsert hooks.env_change.PWD { default [] }
   )
@@ -384,8 +385,7 @@ export def --env install-hooks [root?: string] {
   let hide_code = $"let __envops_keep = \(envops local-keep-env\); overlay hide ($LOCAL_ENV_OVERLAY) --keep-custom --keep-env $__envops_keep; envops clear-local-state; envops sync-user-env"
   let mount_code = $"module __envops_local_overlay { export-env {} }; overlay use --reload __envops_local_overlay as ($LOCAL_ENV_OVERLAY); envops apply-local-env"
 
-  let existing_pre = ($env.config.hooks.pre_prompt | where { |h| not (is-envops-hook $h) })
-  $env.config.hooks.pre_prompt = ($existing_pre | append [
+  let sync_hooks = [
     {
       condition: {|| true }
       code: "envops sync-user-env"
@@ -398,7 +398,13 @@ export def --env install-hooks [root?: string] {
       condition: {|| local-needs-mount }
       code: $mount_code
     }
-  ])
+  ]
+
+  let existing_pre = ($env.config.hooks.pre_prompt | where { |h| not (is-envops-hook $h) })
+  $env.config.hooks.pre_prompt = ($existing_pre | append $sync_hooks)
+
+  let existing_pre_exec = ($env.config.hooks.pre_execution | where { |h| not (is-envops-hook $h) })
+  $env.config.hooks.pre_execution = ($existing_pre_exec | append $sync_hooks)
 
   let existing_pwd = ($env.config.hooks.env_change.PWD | where { |h| not (is-envops-hook $h) })
   $env.config.hooks.env_change.PWD = ($existing_pwd | append [

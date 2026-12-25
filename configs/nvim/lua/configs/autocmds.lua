@@ -1,5 +1,8 @@
 -- Animated ASCII intro screen on empty startup
-require('helpers.intro').setup()
+-- Available sections: 'version', 'about', 'commands', 'news', 'sponsor'
+require('helpers.intro').setup {
+  sections = { 'version' },
+}
 
 -- Highlight on yank
 vim.api.nvim_create_autocmd('TextYankPost', {

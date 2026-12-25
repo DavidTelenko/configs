@@ -26,6 +26,8 @@
 ---@field left_pad? integer
 ---@field top_pad? integer
 
+---@alias AsciiAnimVirtLine { [1]: string, [2]: string? }[]
+
 ---@class AsciiAnimPlayOpts: AsciiAnimRenderOpts
 ---@field fps? number
 ---@field static? boolean
@@ -33,6 +35,7 @@
 ---@field center? boolean
 ---@field ns? integer
 ---@field on_stop? fun()
+---@field footer_lines? AsciiAnimVirtLine[]
 
 ---@class AsciiAnimPlayer
 ---@field stop fun()
@@ -469,12 +472,42 @@ function M.render_virt_lines(anim, frame, opts)
   return virt_lines
 end
 
+---@param chunks AsciiAnimVirtLine
+---@return integer
+local function virt_line_width(chunks)
+  local width = 0
+  for i = 1, #chunks do
+    width = width + vim.fn.strdisplaywidth(chunks[i][1])
+  end
+  return width
+end
+
+---@param chunks AsciiAnimVirtLine
+---@param avail_width integer
+---@return AsciiAnimVirtLine
+local function center_virt_line(chunks, avail_width)
+  if #chunks == 0 then
+    return { { '', 'Normal' } }
+  end
+  local pad = math.max(0, math.floor((avail_width - virt_line_width(chunks)) / 2))
+  if pad == 0 then
+    return chunks
+  end
+  ---@type AsciiAnimVirtLine
+  local centered = { { string.rep(' ', pad), 'Normal' } }
+  for i = 1, #chunks do
+    centered[i + 1] = chunks[i]
+  end
+  return centered
+end
+
 ---@param win integer
 ---@param anim AsciiAnimation
----@return integer left_pad, integer top_pad
-local function compute_centering(win, anim)
+---@param extra_height? integer
+---@return integer left_pad, integer top_pad, integer avail_width
+local function compute_centering(win, anim, extra_height)
   if not vim.api.nvim_win_is_valid(win) then
-    return 0, 0
+    return 0, 0, 0
   end
   local win_width = vim.api.nvim_win_get_width(win)
   local win_height = vim.api.nvim_win_get_height(win)
@@ -482,9 +515,10 @@ local function compute_centering(win, anim)
   local textoff = info and info.textoff or 0
   local avail_width = math.max(0, win_width - textoff)
   local left_pad = math.max(0, math.floor((avail_width - anim.width) / 2))
+  local total_height = anim.height + (extra_height or 0)
   -- Line 0 occupies the first screen row; virt_lines start right below it.
-  local top_pad = math.max(0, math.floor((win_height - anim.height) / 2) - 1)
-  return left_pad, top_pad
+  local top_pad = math.max(0, math.floor((win_height - total_height) / 2) - 1)
+  return left_pad, top_pad, avail_width
 end
 
 ---@param buf integer
@@ -538,10 +572,14 @@ function M.play(buf, win, anim, opts)
       return
     end
 
+    local footer_lines = opts.footer_lines
+    local footer_height = footer_lines and #footer_lines or 0
     local left_pad = opts.left_pad or 0
     local top_pad = opts.top_pad or 0
+    local avail_width = 0
     if center then
-      left_pad, top_pad = compute_centering(win, anim)
+      left_pad, top_pad, avail_width =
+        compute_centering(win, anim, footer_height)
     end
 
     local virt_lines = M.render_virt_lines(anim, current_frame, {
@@ -555,6 +593,24 @@ function M.play(buf, win, anim, opts)
       left_pad = left_pad,
       top_pad = top_pad,
     })
+
+    if footer_lines and footer_height > 0 then
+      for i = 1, footer_height do
+        local line = footer_lines[i]
+        if center then
+          virt_lines[#virt_lines + 1] = center_virt_line(line, avail_width)
+        elseif left_pad > 0 then
+          ---@type AsciiAnimVirtLine
+          local padded = { { string.rep(' ', left_pad), 'Normal' } }
+          for j = 1, #line do
+            padded[j + 1] = line[j]
+          end
+          virt_lines[#virt_lines + 1] = padded
+        else
+          virt_lines[#virt_lines + 1] = line
+        end
+      end
+    end
 
     vim.api.nvim_buf_set_extmark(buf, ns, 0, 0, {
       id = 1,

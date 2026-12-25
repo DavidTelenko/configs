@@ -1,12 +1,8 @@
-# Per-language formatters (mirrors [lsp]).
-# Override any language under [format.formatters.<lang>] with a binary name or explicit path,
-# optional `args` (supports `{path}` / `$FILENAME`), `enabled`, `on_save`, and `timeout_ms`.
 [format]
 enabled = true
 on_save = true
 timeout_ms = 5000
 lsp_fallback = true
-# Optional extra binary directories searched before PATH (e.g. Neovim Mason):
 bin_dirs = [
   "~/.local/share/nvim/mason/bin",
   "%LOCALAPPDATA%/nvim-data/mason/bin",

@@ -1,33 +1,15 @@
-# CSpell-compatible spell checker (`vee-spell` LSP server)
-# Run `:spell`, `:spell install`, or `:spell uninstall` inside vee to browse and manage dictionaries.
 [spell]
 enabled = true
-
-# Match ~/.configs/configs/nvim/lua/plugins/core/lint.lua:
-# only attach `vee-spell` when a CSpell root marker exists in the project, plus always for markdown.
 require_root_markers = true
 always_enabled_filetypes = ["markdown"]
-
-# Automatically install missing starter-pack dictionaries (`en_US`, `software-terms`,
-# `companies`, `filetypes`) in the background on startup:
 auto_install_starter_pack = true
 
-# Optional: override where `:spell install` downloads dictionaries
-# (defaults to ~/.local/share/vee/spell/dictionaries):
-# dict_dir = "~/.local/share/vee/spell/dictionaries"
-
-# Optional: additional directories searched for existing CSpell dictionaries (e.g. Neovim Mason):
 dict_dirs = [
   "~/.local/share/nvim/mason/packages/cspell/node_modules/cspell/node_modules/@cspell",
   "%LOCALAPPDATA%/nvim-data/mason/packages/cspell/node_modules/cspell/node_modules/@cspell",
 ]
 
-# Dictionaries to ensure are installed (NOT an allowlist):
-# - Listed here and missing from `dict_dir` / `dict_dirs` -> installed automatically on startup.
-# - Not listed here, but already present in `dict_dir` / `dict_dirs` -> still loaded and used.
-# Synced with CSpell dictionaries matching ~/.configs/configs/nvim/lua/plugins/core/treesitter.lua
-# (c/cpp -> cpp, go -> golang, js/jsx/ts/tsx/jsdoc -> typescript, bash -> shell, vim/vimdoc -> vim):
-languages = [
+ensure_installed = [
   "cpp",
   "css",
   "golang",
@@ -42,13 +24,5 @@ languages = [
   "zig",
 ]
 
-# Minimum word length to spell-check:
 min_word_length = 4
-
-# Diagnostic severity: "hint" | "info" | "warning" | "error"
-# Matches nvim-lint cspell severity (vim.diagnostic.severity.INFO)
 severity = "info"
-
-# Optional: override the GitHub repo used to download CSpell dictionaries:
-# dicts_repo = "streetsidesoftware/cspell-dicts"
-# dicts_branch = "main"

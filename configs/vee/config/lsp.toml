@@ -1,8 +1,5 @@
-# Language Server Protocol configuration.
-# Override any server's `command` (name or explicit path, supports `~/...`), `args`, or `enabled`.
 [lsp]
 enabled = true
-# Optional extra binary directories searched before PATH (e.g. Neovim Mason):
 bin_dirs = [
   "~/.local/share/nvim/mason/bin",
   "%LOCALAPPDATA%/nvim-data/mason/bin",

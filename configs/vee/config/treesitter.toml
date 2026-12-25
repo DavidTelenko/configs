@@ -1,11 +1,34 @@
-# Tree-sitter dynamic parser & query paths
-# Run `:treesitter` inside vee to fuzzy-search, install, and compile parsers + queries.
-# Any parser installed in vee's data dir (or configured `parser_dirs`) is loaded automatically.
 [treesitter]
-# Optional allowlist of enabled languages (leave empty to allow all installed parsers):
-languages = []
+ensure_installed = [
+  "bash",
+  "c",
+  "c3",
+  "caddy",
+  "comment",
+  "cpp",
+  "css",
+  "diff",
+  "go",
+  "javascript",
+  "jsdoc",
+  "json",
+  "lua",
+  "markdown",
+  "markdown_inline",
+  "nu",
+  "python",
+  "regex",
+  "rust",
+  "sql",
+  "tsx",
+  "typescript",
+  "typst",
+  "vim",
+  "vimdoc",
+  "yaml",
+  "zig",
+]
 
-# Optional: piggyback off Neovim or custom parser/query directories:
 parser_dirs = [
   "~/.local/share/nvim/site/parser",
   "%LOCALAPPDATA%/nvim-data/site/parser",
@@ -14,7 +37,3 @@ query_dirs = [
   "~/.local/share/nvim/lazy/nvim-treesitter/runtime/queries",
   "%LOCALAPPDATA%/nvim-data/lazy/nvim-treesitter/runtime/queries",
 ]
-
-# Optional: override the GitHub repo used to download queries & parsers.lua catalog:
-# queries_repo = "nvim-treesitter/nvim-treesitter"
-# queries_branch = "main"

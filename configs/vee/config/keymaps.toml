@@ -1,12 +1,3 @@
-# User keybindings merge on top of the built-in Neovim 1:1 defaults.
-# Supports both Helix notation (C-d, A-u, C-S-w, space, ret) and
-# Neovim notation (<C-d>, <A-u>, <C-S-w>, <leader>sf, <CR>).
-# Values can be:
-#   - a named action ("open_oil", "find_files", "no_op", ...)
-#   - an Ex command (":w", ":theme gruvbox-transparent", ":reload")
-#   - a macro array ([":w", ":q"])
-#   - a nested prefix table ([keys.normal.g])
-
 [keys.normal]
 H = "goto_first_nonwhitespace"
 L = "goto_line_end"
@@ -141,15 +132,10 @@ _ = "oil_open_cwd"
 C-l = "oil_refresh"
 C-c = "oil_close"
 
-# Fugitive screen keybindings (GitStatus, GitLog, GitBlame, GitDiff, GitObject, GitGrep).
-# Supports immediate Ex commands (`":Git ..."`) and cmdline prefill (`"prompt:Git ..."` or `{ prompt = "Git ..." }`)
-# with template variables: `<commit>`, `<file>`, `<branch>`, `<head>`, `<upstream>`, `<stash>`, `<section>`, `<cword>`, `<root>`, `<line>` (and `{var}` forms).
 [keys.fugitive]
 gd = ":git show <cword>"
 gD = ":git show --name-only <cword>"
 rI = ":git restack"
-# Built-in `X` already discards files/hunks and prefills `:Git reset <commit>^` on commits.
-# X = "prompt:Git reset <commit>^"
 
 [keys.quickfix]
 "<CR>" = "quickfix_select"

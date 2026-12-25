@@ -772,7 +772,7 @@ $env.config = {
     {
       name: reload_config
       modifier: alt
-      keycode: 'char_;'
+      keycode: char_r
       mode: [emacs vi_normal vi_insert]
       event: {
         send: executehostcommand,

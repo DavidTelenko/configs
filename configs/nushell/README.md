@@ -1,0 +1,48 @@
+# Nushell Config
+
+## Environment Management (`envops`)
+
+Environment loading and live reloading are handled by [`modules/envops.nu`](./modules/envops.nu), imported by default in [`env.nu`](./env.nu) and re-exported under `envops` from [`modules/mod.nu`](./modules/mod.nu).
+
+### `user-env` (global, no overlay)
+
+- Loads machine-local variables from `<repo-root>/.env` (e.g. `~/.configs/.env`) directly into `$env` on shell startup.
+- Automatically reloads silently on `pre_prompt` whenever `<repo-root>/.env` changes (including edits made via `pc env add/remove`).
+- Tracks keys it owns and their previous values so keys deleted from `<repo-root>/.env` are unset (or restored to their pre-existing value) on reload.
+
+### `local-env` (`local-env` overlay)
+
+- Automatically mounts project `.env` files into a dedicated Nushell overlay named `local-env` (similar to `uv`/virtualenv overlays).
+- **Discovery rules**:
+  - Inside a git repository: walks up from `$env.PWD` to the nearest `.git` root and accumulates every `.env` file top-down, with **lower directories overriding higher ones**. Stays active when navigating subdirectories.
+  - Outside a git repository: checks `$env.PWD/.env` only.
+  - Always skips `<repo-root>/.env` so `user-env` is never duplicated into `local-env`.
+  - Follows symlinked `.env` files.
+- **Auto-reload & cleanup**:
+  - Triggered on `env_change.PWD` and `pre_prompt` (silent by default).
+  - Editing, adding, or removing any `.env` file in the active chain reloads the `local-env` overlay automatically.
+  - Leaving the directory/repo hides the `local-env` overlay (`overlay hide --keep-custom --keep-env`), cleanly removing local variables and restoring shadowed ones without losing `$env.PWD`, manually set env vars, or custom commands.
+
+### Commands
+
+```nu
+# Inspect currently mounted user-env and local-env state
+envops status
+
+# List .env files discovered for the current directory (or a given path)
+envops local-env-files
+
+# Preview parsed variables without modifying $env
+envops local-env
+envops user-env
+envops parse-env path/to/.env
+
+# List active Nushell overlays (check for `local-env`)
+overlay list
+
+# Force-sync user-env or reinstall hooks (idempotent)
+envops sync-user-env --force
+envops install-hooks
+```
+
+> **Tip**: Press `Alt+;` (or run `source $nu.env-path; source $nu.config-path`) to reload `env.nu` and `config.nu` in an already-open shell. `config.nu` preserves hooks registered in `env.nu`.

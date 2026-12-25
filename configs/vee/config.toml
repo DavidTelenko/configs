@@ -11,6 +11,7 @@ imports = [
   "config/format.toml",
   "config/plugins.toml",
   "config/keymaps.toml",
+  "config/spell.toml",
 ]
 
 [editor]
@@ -32,6 +33,11 @@ undofile = true                   # persist compressed non-linear undo history a
 ignorecase = true                 # case-insensitive search (inferred from options.lua)
 smartcase = true                  # case-sensitive when pattern has uppercase (inferred from options.lua)
 center_on_half_page_scroll = true # center cursor (`zz`) on half_page_up / half_page_down
+
+# Inline diagnostic virtual text (matches ~/.configs/configs/nvim/lua/plugins/core/lsp.lua)
+[editor.virtual_text]
+enabled = true
+current_line = true
 
 # Per-mode terminal cursor shapes (like Neovim `guicursor`: "block" | "bar" | "underline" | "blinking_bar" ...)
 [cursor]
@@ -61,3 +67,8 @@ show_listchars = false    # hide invisible whitespace symbols in zen mode; show 
 mode = "on_mode_change"
 delay_ms = 1000
 format_on_auto_save = false
+
+# Persistent file logging (`~/.local/share/vee/vee.log` on Unix, `%LOCALAPPDATA%\vee\vee.log` on Windows)
+# Levels: "off" | "error" | "warning" ("warn") | "info" | "debug" | "trace"
+[log]
+level = "WARNING"

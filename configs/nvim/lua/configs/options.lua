@@ -5,6 +5,9 @@ vim.g.maplocalleader = ' '
 -- Fallback theme
 vim.cmd.colorscheme 'retrobox'
 
+-- Suppress default intro screen (replaced by animated ASCII logo)
+vim.opt.shortmess:append 'I'
+
 -- window border
 vim.o.winborder = 'rounded'
 

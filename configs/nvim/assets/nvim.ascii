@@ -1,0 +1,61 @@
+ASCII-ANIM v1
+width=20
+height=10
+char_aspect=2.4
+fps=25.0
+frames=60
+band_width=8.0
+shimmer_strength=0.85
+[palette]
+0=#1065ba
+1=#116ec1
+2=#1177c6
+3=#1280cc
+4=#488537
+5=#1389d2
+6=#468d3d
+7=#4d8c39
+8=#4f8d39
+9=#1495da
+A=#4a953f
+B=#56923a
+C=#34979b
+D=#519840
+E=#529a40
+F=#5d993c
+G=#4c9f5d
+H=#649f3d
+I=#5aa343
+J=#6ba63f
+K=#62a944
+L=#71ab40
+M=#72ac41
+N=#69af45
+O=#6db249
+P=#78b242
+Q=#70b548
+R=#77b947
+S=#6ebb62
+T=#7cbf4c
+[chars]
+    @@        %##   
+ +%%%%@@      ##### 
+==+##%%%%     ******
+===~+######   ++++++
+~~~~~+####### ++++++
+-----  *******+=====
+:::::    *****+=~~~~
+,,,,,      +++++=~--
+ ,,,,       +=====~ 
+    .         =~~   
+[colors]
+    ST        PPP   
+ CSSSTTT      MMMML 
+99CSSQRRR     JJJJJJ
+9995COQQQQQ   HHHHHH
+55555CNNNNNNN FFFFFF
+33333  KKKKKKKFBBBBB
+22222    IIIIIIE8888
+11111      EEEEEE744
+ 0000       EDDAAA6 
+    0         A66   

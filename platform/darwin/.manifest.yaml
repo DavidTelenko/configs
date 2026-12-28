@@ -301,6 +301,10 @@ mounts:
   nushell: ~/Library/Application Support/nushell
   nvim: true
   opencode: true
+  telegram:
+    check: python3 "{source}/mount.py" --check
+    run: python3 "{source}/mount.py"
+    undo: python3 "{source}/mount.py" --uninstall
   tmux: true
   ttyper: ~/Library/Application Support/ttyper
   tuicr: true

@@ -335,6 +335,10 @@ mounts:
     source: powertoys/keyboard-manager.json
     target: ~/AppData/Local/Microsoft/PowerToys/Keyboard Manager/default.json
   rio: ~/AppData/Local/rio
+  telegram:
+    check: python '{source}\mount.py' --check; exit $LASTEXITCODE
+    run: python '{source}\mount.py'; exit $LASTEXITCODE
+    undo: python '{source}\mount.py' --uninstall; exit $LASTEXITCODE
   ttyper: true
   vee: true
   wezterm: ~/.config/wezterm

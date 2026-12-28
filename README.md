@@ -176,6 +176,7 @@ The Hyprland config also covers hypridle, hyprlock, hyprsunset and a few helper 
 | ------------------------------------------------- | --- | --- | --- |
 | [Git](https://git-scm.com/)                       | ✓   | ✓   | ✓   |
 | [OpenCode](https://opencode.ai/)                  | ✓   | ✓   | ✓   |
+| [Telegram](https://desktop.telegram.org/)         | ✓   | ✓   | ✓   |
 | [Ttyper](https://github.com/max-niederman/ttyper) | ✓   | ✓   | ✓   |
 | [Tuicr](https://github.com/agavra/tuicr)          | ✓   | ✓   |     |
 | [Broot](https://github.com/Canop/broot)           |     | ✓   | ✓   |
@@ -186,7 +187,6 @@ Configs kept in the repo but not mounted:
 
 - [Oh My Posh](https://github.com/jandedobbeleer/oh-my-posh) theme, loaded from `~/.configs` by the PowerShell profile
 - [Vimium C](https://github.com/gdh1995/vimium-c) settings
-- [Telegram](https://desktop.telegram.org/) gruvbox theme
 - GitHub user style
 - KeePassXC database
 
@@ -207,5 +207,7 @@ Besides the configs the manifest installs a bunch of cli tools (fzf, zoxide, rip
 - **Ghostty** - see [configs/ghostty/README.md](configs/ghostty/README.md) for disabling the GTK input method keybindings on Linux.
 
 - **OpenCode** - the whole `~/.config/opencode` directory is linked (on Windows too, opencode does not use `AppData`). Files opencode writes there at runtime (plugin dependencies, `service.json`, notifier state) are ignored by git.
+
+- **Telegram** - `mount` writes `configs/telegram/gruvbox.tdesktop-theme` and `configs/telegram/bg.png` directly into Telegram Desktop's `tdata` storage for night mode (Linux, macOS and Windows, including Scoop portable). Telegram must be closed when applying or reverting so changes are not overwritten.
 
 - **Windows tray apps** - everything started on login is listed under `tweaks.autoload` and installed by the manifest. MSI Afterburner, RivaTuner and Google Drive come from winget, AutoHideMouseCursor and PureText are unpacked into `C:\Program Files` (one UAC prompt each). Some of these apps can also add themselves to startup from their own settings, so leave that option off to avoid starting them twice.

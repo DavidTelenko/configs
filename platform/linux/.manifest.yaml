@@ -541,6 +541,10 @@ mounts:
   nvim: true
   opencode: true
   rofi: true
+  telegram:
+    check: python3 "{source}/mount.py" --check
+    run: python3 "{source}/mount.py"
+    undo: python3 "{source}/mount.py" --uninstall
   tmux: true
   ttyper: true
   tuicr: true

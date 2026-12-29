@@ -568,3 +568,7 @@ tweaks:
         sudo visudo -cf "$tmp"
         sudo install -m 0440 -o root -g root "$tmp" /etc/sudoers.d/pwfeedback
       undo: sudo rm -f /etc/sudoers.d/pwfeedback
+    lua-types:
+      check: nu "{repo}/platform/lua-types.nu" --check
+      run: nu "{repo}/platform/lua-types.nu"
+      undo: nu "{repo}/platform/lua-types.nu" --clean

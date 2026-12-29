@@ -1,6 +1,6 @@
-local wezterm = require 'wezterm' --[[@as Wezterm]]
+local wezterm = require 'wezterm'
 local tabline =
-  require('wezterm').plugin.require 'https://github.com/michaelbrusegard/tabline.wez'
+  wezterm.plugin.require 'https://github.com/michaelbrusegard/tabline.wez'
 local nf = wezterm.nerdfonts
 local git_helpers = require 'helpers.git'
 local theme = require 'theme.tabline'

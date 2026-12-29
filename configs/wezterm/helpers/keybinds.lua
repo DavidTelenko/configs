@@ -1,6 +1,6 @@
 local M = {}
 
-local wezterm = require 'wezterm' --[[@as Wezterm]]
+local wezterm = require 'wezterm'
 local act = wezterm.action
 
 M.spawn_next_tab = wezterm.action_callback(function(window, pane)

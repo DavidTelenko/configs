@@ -1,4 +1,4 @@
-local wezterm = require 'wezterm' --[[@as Wezterm]]
+local wezterm = require 'wezterm'
 local keybinds = require 'helpers.keybinds'
 
 -- wezterm.plugin.require 'https://github.com/abidibo/wezterm-sessions'

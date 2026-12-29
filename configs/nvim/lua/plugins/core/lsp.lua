@@ -104,11 +104,6 @@ end
 
 return {
   {
-    'folke/lazydev.nvim',
-    ft = 'lua',
-    opts = {},
-  },
-  {
     'WhoIsSethDaniel/mason-tool-installer.nvim',
     lazy = false,
     opts = {

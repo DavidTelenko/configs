@@ -920,13 +920,19 @@ def tweak-entries [ctx: record, selectors: list<string>]: nothing -> list<record
   let strip = $ctx.manifest.bin_strip? | default [] | each { str trim --left --char '.' }
 
   let scripts = $tweaks.scripts? | as-list | each {|path|
-    let source = $ctx.dir | path join $path
+    let source = $ctx.dir | path join $path | path expand --no-symlink
     if ($source | path type) == "dir" { ls $source | where type != dir | get name } else { [$source] }
   } | flatten | each {|source|
     let parts = $source | path parse
-    let name = if $parts.extension in $strip { $parts.stem } else { $source | path basename }
-    let target = $bin | path join $name | to-native $ctx
-    entry scripts link {label: $target, source: ($source | to-native $ctx), target: $target}
+    if $ctx.platform == "windows" and $parts.extension == "nu" {
+      let target = $bin | path join $"($parts.stem).cmd" | to-native $ctx
+      let content = $"@echo off\r\nnu \"($source | to-native $ctx)\" %*\r\n"
+      entry scripts write {label: $target, target: $target, content: $content}
+    } else {
+      let name = if $parts.extension in $strip { $parts.stem } else { $source | path basename }
+      let target = $bin | path join $name | to-native $ctx
+      entry scripts link {label: $target, source: ($source | to-native $ctx), target: $target}
+    }
   }
   let registry = $tweaks.registry? | default {} | transpose name spec | each {|tweak|
     $tweak.spec | as-items | each {|value| registry-entry $"registry.($tweak.name)" $value }

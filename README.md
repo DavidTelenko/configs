@@ -97,7 +97,7 @@ Everything the bootstrap does is described in one manifest per platform, [Linux]
 - `packages` - which manager provides each package and under which name, with optional `prefer` and pre/post-install `hooks`
 - `mounts` - where each `configs/<name>` goes: `true` for `<config>/<name>`, a path, a `{ source, target, mode }` mapping (`link` or `copy`), or custom `check` / `run` / `undo` commands
 - `tweaks` - changes to the system itself, grouped by category:
-  - `scripts` - files next to the manifest (`local/bin`) linked one by one into `bin`, without extensions listed in `bin_strip` (`foo.sh` -> `foo`, `foo.config.sh` -> `foo.config`)
+  - `scripts` - files next to the manifest (`local/bin`) linked one by one into `bin`, without extensions listed in `bin_strip` (`foo.sh` -> `foo`, `foo.config.sh` -> `foo.config`). On Windows, `.nu` scripts are written as `<stem>.cmd` shims invoking `nu` so they run directly from `PATH`
   - `registry` - named registry changes (Windows only), each setting one or more typed values, `untweak` deletes them
   - `autoload` - every app started on login, keyed by name: a `Run` registry value on Windows, a launch agent on macOS, an XDG autostart entry on Linux. Apps that are not installed are skipped
   - `commands` - named custom tweaks with `check` / `run` / `undo` commands

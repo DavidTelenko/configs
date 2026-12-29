@@ -51,16 +51,13 @@
   <rect x="24" y="75" width="46" height="4.5" rx="2.25" fill="url(#barGrad)" />
 
   <!-- Inline controls row directly below the progress bar -->
-  <!-- Left: Play icon -->
   <path
     d="M27 86.5 L35.5 91.3 C36.2 91.7 36.2 92.7 35.5 93.1 L27 97.9 C26.3 98.3 25.4 97.8 25.4 97 L25.4 87.4 C25.4 86.6 26.3 86.1 27 86.5 Z"
     fill="#ffffff"
     fill-opacity="0.92"
   />
-  <!-- Left: Volume / time pill -->
   <rect x="41" y="89.5" width="22" height="5.5" rx="2.75" fill="#ffffff" fill-opacity="0.32" />
 
-  <!-- Right: Settings dot + Fullscreen corner frame -->
   <circle cx="84.5" cy="92.25" r="3.2" fill="none" stroke="#ffffff" stroke-opacity="0.72" stroke-width="2" />
   <path
     d="M94.5 90.2 V87.5 H97.2 M100.8 87.5 H103.5 V90.2 M103.5 94.3 V97 H100.8 M97.2 97 H94.5 V94.3"

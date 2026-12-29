@@ -1,6 +1,6 @@
 (() => {
-  const EVENT_NAME = "yt-custom-keybinds:execute";
-  const OSD_ID = "yt-custom-keybinds-osd";
+  const EVENT_NAME = "yt-suite:keybinds:execute";
+  const OSD_ID = "yt-suite-keybinds-osd";
   let osdTimer = null;
 
   function getActivePlayerAndVideo() {
@@ -63,7 +63,7 @@
         pointerEvents: "none",
         boxShadow: "0 4px 14px rgba(0, 0, 0, 0.4)",
         transition: "opacity 140ms ease",
-        opacity: "0"
+        opacity: "0",
       });
     }
 
@@ -92,7 +92,7 @@
       shiftKey: Boolean(opts.shiftKey),
       altKey: Boolean(opts.altKey),
       bubbles: true,
-      cancelable: true
+      cancelable: true,
     };
     target.dispatchEvent(new KeyboardEvent("keydown", init));
     target.dispatchEvent(new KeyboardEvent("keyup", init));
@@ -155,9 +155,6 @@
       }
       nextVol = Math.max(0, Math.min(100, Math.round(cur + delta)));
       player.setVolume(nextVol);
-      if (nextVol === 0 && typeof player.mute === "function" && delta < 0) {
-        // Keep volume at 0; YouTube allows 0% unmuted or muted
-      }
     } else if (video) {
       if (video.muted && delta > 0) {
         video.muted = false;
@@ -166,6 +163,11 @@
       video.volume = nextVol / 100;
     } else {
       return;
+    }
+
+    // Re-sync logarithmic volume curve if active
+    if (window.__ytSuiteLogVol && typeof window.__ytSuiteLogVol.reapplyAll === "function") {
+      window.__ytSuiteLogVol.reapplyAll();
     }
 
     showOsd(`Volume: ${nextVol}%`, osdEnabled);
@@ -208,7 +210,6 @@
       typeof player.pauseVideo === "function"
     ) {
       const state = player.getPlayerState();
-      // 1 = playing, 3 = buffering
       if (state === 1 || state === 3) {
         player.pauseVideo();
         showOsd("Paused", osdEnabled);
@@ -361,7 +362,7 @@
           key: "ArrowLeft",
           code: "ArrowLeft",
           keyCode: 37,
-          ctrlKey: true
+          ctrlKey: true,
         });
         break;
       case "nextChapter":
@@ -369,7 +370,7 @@
           key: "ArrowRight",
           code: "ArrowRight",
           keyCode: 39,
-          ctrlKey: true
+          ctrlKey: true,
         });
         break;
       case "seekStart":
@@ -435,28 +436,28 @@
           key: "+",
           code: "Equal",
           keyCode: 187,
-          shiftKey: true
+          shiftKey: true,
         });
         break;
       case "captionSizeDown":
         dispatchNativePlayerKey(player, {
           key: "-",
           code: "Minus",
-          keyCode: 189
+          keyCode: 189,
         });
         break;
       case "captionOpacity":
         dispatchNativePlayerKey(player, {
           key: "o",
           code: "KeyO",
-          keyCode: 79
+          keyCode: 79,
         });
         break;
       case "captionWindowOpacity":
         dispatchNativePlayerKey(player, {
           key: "w",
           code: "KeyW",
-          keyCode: 87
+          keyCode: 87,
         });
         break;
       default:

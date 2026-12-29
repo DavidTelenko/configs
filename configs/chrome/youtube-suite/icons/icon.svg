@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="baseGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a2a30" />
+      <stop offset="100%" stop-color="#0c0c10" />
+    </linearGradient>
+    <linearGradient id="bevelGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#42424c" />
+      <stop offset="100%" stop-color="#9e1420" />
+    </linearGradient>
+    <linearGradient id="faceGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2c2c34" />
+      <stop offset="100%" stop-color="#141419" />
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.3" />
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="badgeGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff5349" />
+      <stop offset="100%" stop-color="#c9121c" />
+    </linearGradient>
+    <linearGradient id="barGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff5349" />
+      <stop offset="100%" stop-color="#ff277a" />
+    </linearGradient>
+    <filter id="badgeGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" />
+    </filter>
+    <filter id="playShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#46040a" flood-opacity="0.58" />
+    </filter>
+  </defs>
+
+  <!-- Outer sculpted obsidian base -->
+  <rect x="6" y="8" width="116" height="114" rx="28" fill="url(#baseGrad)" />
+
+  <!-- Inner bevel wall with crimson bottom accent -->
+  <rect x="10" y="11" width="108" height="107" rx="24" fill="url(#bevelGrad)" />
+
+  <!-- Raised dark charcoal tile face -->
+  <rect x="12" y="10" width="104" height="97.5" rx="21.5" fill="url(#faceGrad)" />
+  <rect x="12.5" y="10.5" width="103" height="96.5" rx="21" fill="none" stroke="url(#rimGrad)" stroke-width="1.25" />
+
+  <!-- Glowing crimson rounded play badge -->
+  <rect x="26" y="24" width="76" height="52" rx="15" fill="#ff302c" fill-opacity="0.45" filter="url(#badgeGlow)" />
+  <rect x="26" y="24" width="76" height="52" rx="15" fill="url(#badgeGrad)" />
+  <rect x="26.75" y="24.75" width="74.5" height="50.5" rx="14.25" fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.2" />
+
+  <!-- Crisp Play triangle -->
+  <path
+    d="M57 37.5 L77 48.8 C78.6 49.7 78.6 52.1 77 53 L57 64.3 C55.4 65.2 53.4 64 53.4 62.2 L53.4 39.6 C53.4 37.8 55.4 36.6 57 37.5 Z"
+    fill="#ffffff"
+    filter="url(#playShadow)"
+  />
+
+  <!-- Modular sub-extension indicator strip at bottom -->
+  <rect x="26" y="86" width="22" height="7" rx="3.5" fill="url(#barGrad)" />
+  <rect x="53" y="86" width="16" height="7" rx="3.5" fill="#ffffff" fill-opacity="0.72" />
+  <rect x="74" y="86" width="12" height="7" rx="3.5" fill="#ffffff" fill-opacity="0.42" />
+  <rect x="91" y="86" width="11" height="7" rx="3.5" fill="#ffffff" fill-opacity="0.24" />
+</svg>

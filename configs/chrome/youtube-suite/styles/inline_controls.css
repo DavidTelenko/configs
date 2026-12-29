@@ -1,4 +1,4 @@
-/* YouTube Inline Controls — moves player controls & progress bar below video outside fullscreen */
+/* YouTube Suite — Inline Controls: moves player controls & progress bar below video outside fullscreen */
 
 /* Reserve vertical space below the player host and allow the inline bar to extend beneath it */
 [data-yt-inline-controls-host="true"] {
@@ -134,7 +134,7 @@ html:not([dark]) #movie_player[data-yt-inline-controls="true"][data-yt-inline-co
 }
 
 /* Thin idle progress bar: hide scrubber dot until hovering/dragging/focusing the progress bar */
-#movie_player[data-yt-inline-controls="true"]:not(.ytp-fullscreen):not(.ytp-drag):not(.ytp-progress-bar-hover):not(.ytp-progress-bar-focus)
+#movie_player[data-yt-inline-controls="true"][data-yt-inline-controls-hide-scrubber="true"]:not(.ytp-fullscreen):not(.ytp-drag):not(.ytp-progress-bar-hover):not(.ytp-progress-bar-focus)
   .ytp-progress-bar-container:not(:hover)
   .ytp-scrubber-button {
   transform: scale(0) !important;

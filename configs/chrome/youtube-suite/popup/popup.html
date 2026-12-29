@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YouTube Suite</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header id="app-header" class="header"></header>
+    <nav id="quick-nav" class="quick-nav hidden" aria-label="Sub-extensions"></nav>
+    <main id="app-main" class="app-main"></main>
+    <footer class="footer">
+      <span id="status-text" class="status-text">Select a sub-extension to configure</span>
+      <button type="button" id="reset-btn" class="reset-btn">Reset all</button>
+    </footer>
+
+    <script src="../shared/config.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,19 +1,16 @@
-(() => {
-  const { ACTIONS, mergeBindings, mergeSettings, serializeKeyEvent } =
-    window.YTKeybinds;
+((globalScope) => {
+  const { ACTIONS, mergeSubConfig, serializeKeyEvent } = globalScope.YTSuiteConfig;
 
-  const EVENT_NAME = "yt-custom-keybinds:execute";
+  const EVENT_NAME = "yt-suite:keybinds:execute";
   const ACTION_MAP = new Map(ACTIONS.map((a) => [a.id, a]));
 
-  let settings = mergeSettings(null);
-  let bindings = mergeBindings(null);
+  let config = mergeSubConfig("keybindings", null);
   let keyToAction = new Map();
-
-  // Track suppressed key codes so matching keypress/keyup are also blocked
   const suppressedCodes = new Map();
 
   function rebuildKeyMap() {
     const map = new Map();
+    const bindings = config.bindings || {};
     for (const [actionId, keys] of Object.entries(bindings)) {
       const action = ACTION_MAP.get(actionId);
       if (!action || !Array.isArray(keys)) continue;
@@ -25,26 +22,6 @@
     }
     keyToAction = map;
   }
-
-  function loadConfig() {
-    chrome.storage.sync.get(["bindings", "settings"], (data) => {
-      if (chrome.runtime.lastError) return;
-      bindings = mergeBindings(data.bindings);
-      settings = mergeSettings(data.settings);
-      rebuildKeyMap();
-    });
-  }
-
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "sync") return;
-    if (changes.bindings) {
-      bindings = mergeBindings(changes.bindings.newValue);
-      rebuildKeyMap();
-    }
-    if (changes.settings) {
-      settings = mergeSettings(changes.settings.newValue);
-    }
-  });
 
   function isEditableElement(el) {
     if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
@@ -112,7 +89,7 @@
   }
 
   function handleKeyDown(event) {
-    if (!settings.enabled) return;
+    if (!config.enabled) return;
     if (!event.isTrusted || event.isComposing) return;
     if (isEditableTarget(event)) return;
 
@@ -137,22 +114,22 @@
       new CustomEvent(EVENT_NAME, {
         detail: {
           actionId: action.id,
-          volumeStep: settings.volumeStep,
-          showOsd: settings.showOsd
-        }
+          volumeStep: config.volumeStep,
+          showOsd: config.showOsd,
+        },
       })
     );
   }
 
   function handleKeyPress(event) {
-    if (!settings.enabled || !event.isTrusted) return;
+    if (!config.enabled || !event.isTrusted) return;
     if (suppressedCodes.has(event.code)) {
       blockEvent(event);
     }
   }
 
   function handleKeyUp(event) {
-    if (!settings.enabled || !event.isTrusted) return;
+    if (!config.enabled || !event.isTrusted) return;
     if (suppressedCodes.has(event.code)) {
       blockEvent(event);
       clearSuppressed(event.code);
@@ -164,5 +141,12 @@
   window.addEventListener("keyup", handleKeyUp, { capture: true });
 
   rebuildKeyMap();
-  loadConfig();
-})();
+
+  globalScope.YTSuiteModules = globalScope.YTSuiteModules || {};
+  globalScope.YTSuiteModules.keybindings = {
+    apply(nextConfig) {
+      config = mergeSubConfig("keybindings", nextConfig);
+      rebuildKeyMap();
+    },
+  };
+})(typeof window !== "undefined" ? window : globalThis);

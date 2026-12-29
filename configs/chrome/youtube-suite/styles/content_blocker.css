@@ -1,0 +1,63 @@
+/* YouTube Suite — Block Shorts & Playables */
+
+/* ==================== SHORTS ==================== */
+html[data-yt-suite-block-shorts="true"] ytd-rich-shelf-renderer[is-shorts],
+html[data-yt-suite-block-shorts="true"] ytd-reel-shelf-renderer,
+html[data-yt-suite-block-shorts="true"] ytm-reel-shelf-renderer,
+html[data-yt-suite-block-shorts="true"] ytm-shorts-lockup-view-model,
+html[data-yt-suite-block-shorts="true"] ytm-shorts-lockup-view-model-v2,
+html[data-yt-suite-block-shorts="true"] ytd-shorts,
+html[data-yt-suite-block-shorts="true"] ytd-reel-video-renderer,
+html[data-yt-suite-block-shorts="true"] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html[data-yt-suite-block-shorts="true"] ytd-rich-section-renderer:has(ytd-reel-shelf-renderer),
+html[data-yt-suite-block-shorts="true"] ytd-rich-section-renderer:has(ytm-shorts-lockup-view-model),
+html[data-yt-suite-block-shorts="true"] ytd-rich-section-renderer:has(ytm-shorts-lockup-view-model-v2),
+html[data-yt-suite-block-shorts="true"] grid-shelf-view-model:has(ytm-shorts-lockup-view-model),
+html[data-yt-suite-block-shorts="true"] grid-shelf-view-model:has(ytm-shorts-lockup-view-model-v2),
+html[data-yt-suite-block-shorts="true"] grid-shelf-view-model:has(a[href*="/shorts/"]),
+html[data-yt-suite-block-shorts="true"] ytd-rich-item-renderer:has(a[href*="/shorts/"]),
+html[data-yt-suite-block-shorts="true"] ytd-rich-item-renderer:has(ytm-shorts-lockup-view-model),
+html[data-yt-suite-block-shorts="true"] ytd-rich-item-renderer:has(ytm-shorts-lockup-view-model-v2),
+html[data-yt-suite-block-shorts="true"] ytd-video-renderer:has(a[href*="/shorts/"]),
+html[data-yt-suite-block-shorts="true"] ytd-compact-video-renderer:has(a[href*="/shorts/"]),
+html[data-yt-suite-block-shorts="true"] ytd-grid-video-renderer:has(a[href*="/shorts/"]),
+html[data-yt-suite-block-shorts="true"] ytd-playlist-video-renderer:has(a[href*="/shorts/"]),
+html[data-yt-suite-block-shorts="true"] yt-lockup-view-model:has(a[href*="/shorts/"]),
+html[data-yt-suite-block-shorts="true"] ytm-video-with-context-renderer:has(a[href*="/shorts/"]),
+html[data-yt-suite-block-shorts="true"] ytm-compact-video-renderer:has(a[href*="/shorts/"]),
+html[data-yt-suite-block-shorts="true"] ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-yt-suite-block-shorts="true"] ytd-guide-entry-renderer:has(a[href="/shorts"]),
+html[data-yt-suite-block-shorts="true"] ytd-guide-entry-renderer:has(a[href^="/shorts/"]),
+html[data-yt-suite-block-shorts="true"] ytd-mini-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-yt-suite-block-shorts="true"] ytd-mini-guide-entry-renderer:has(a[href="/shorts"]),
+html[data-yt-suite-block-shorts="true"] ytd-mini-guide-entry-renderer:has(a[href^="/shorts/"]),
+html[data-yt-suite-block-shorts="true"] ytm-pivot-bar-item-renderer:has(.pivot-shorts),
+html[data-yt-suite-block-shorts="true"] yt-tab-shape[tab-title="Shorts"],
+html[data-yt-suite-block-shorts="true"] [data-yt-suite-hidden="shorts"] {
+  display: none !important;
+}
+
+/* ==================== PLAYABLES ==================== */
+html[data-yt-suite-block-playables="true"] ytd-mini-game-card-view-model,
+html[data-yt-suite-block-playables="true"] ytd-game-card-renderer,
+html[data-yt-suite-block-playables="true"] ytd-browse[page-subtype="playables"],
+html[data-yt-suite-block-playables="true"] ytd-rich-section-renderer:has(a[href^="/playables"]),
+html[data-yt-suite-block-playables="true"] ytd-rich-section-renderer:has(ytd-mini-game-card-view-model),
+html[data-yt-suite-block-playables="true"] ytd-rich-section-renderer:has(ytd-game-card-renderer),
+html[data-yt-suite-block-playables="true"] ytd-rich-shelf-renderer:has(a[href^="/playables"]),
+html[data-yt-suite-block-playables="true"] ytd-rich-shelf-renderer:has(ytd-mini-game-card-view-model),
+html[data-yt-suite-block-playables="true"] ytd-rich-shelf-renderer:has(ytd-game-card-renderer),
+html[data-yt-suite-block-playables="true"] ytd-rich-item-renderer:has(a[href^="/playables"]),
+html[data-yt-suite-block-playables="true"] ytd-rich-item-renderer:has(ytd-mini-game-card-view-model),
+html[data-yt-suite-block-playables="true"] grid-shelf-view-model:has(a[href^="/playables"]),
+html[data-yt-suite-block-playables="true"] grid-shelf-view-model:has(ytd-mini-game-card-view-model),
+html[data-yt-suite-block-playables="true"] yt-lockup-view-model:has(a[href^="/playables"]),
+html[data-yt-suite-block-playables="true"] ytm-rich-section-renderer:has(a[href^="/playables"]),
+html[data-yt-suite-block-playables="true"] ytm-rich-item-renderer:has(a[href^="/playables"]),
+html[data-yt-suite-block-playables="true"] ytd-guide-entry-renderer:has(a[href^="/playables"]),
+html[data-yt-suite-block-playables="true"] ytd-guide-entry-renderer:has(a[title="Playables"]),
+html[data-yt-suite-block-playables="true"] ytd-mini-guide-entry-renderer:has(a[href^="/playables"]),
+html[data-yt-suite-block-playables="true"] ytd-mini-guide-entry-renderer:has(a[title="Playables"]),
+html[data-yt-suite-block-playables="true"] [data-yt-suite-hidden="playables"] {
+  display: none !important;
+}

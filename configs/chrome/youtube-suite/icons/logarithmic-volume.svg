@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="baseGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a2a30" />
+      <stop offset="100%" stop-color="#0c0c10" />
+    </linearGradient>
+    <linearGradient id="bevelGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a3a42" />
+      <stop offset="100%" stop-color="#87121c" />
+    </linearGradient>
+    <linearGradient id="faceGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2c2c34" />
+      <stop offset="100%" stop-color="#141419" />
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="curveGrad" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff5a4f" />
+      <stop offset="100%" stop-color="#ff277a" />
+    </linearGradient>
+    <filter id="curveGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" />
+    </filter>
+    <filter id="speakerShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.6" />
+    </filter>
+  </defs>
+
+  <!-- Outer sculpted obsidian base -->
+  <rect x="6" y="8" width="116" height="114" rx="28" fill="url(#baseGrad)" />
+
+  <!-- Inner bevel wall with crimson bottom accent -->
+  <rect x="10" y="11" width="108" height="107" rx="24" fill="url(#bevelGrad)" />
+
+  <!-- Raised dark charcoal tile face -->
+  <rect x="12" y="10" width="104" height="97.5" rx="21.5" fill="url(#faceGrad)" />
+  <rect x="12.5" y="10.5" width="103" height="96.5" rx="21" fill="none" stroke="url(#rimGrad)" stroke-width="1.25" />
+
+  <!-- Crisp speaker icon on left -->
+  <path
+    d="M25 51 H33.5 L45 41.5 C46.4 40.4 48.5 41.4 48.5 43.2 V74.8 C48.5 76.6 46.4 77.6 45 76.5 L33.5 67 H25 C23.3 67 22 65.7 22 64 V54 C22 52.3 23.3 51 25 51 Z"
+    fill="#ffffff"
+    fill-opacity="0.94"
+    filter="url(#speakerShadow)"
+  />
+
+  <!-- Baseline & subtle logarithmic level bars -->
+  <line x1="56" y1="84" x2="104" y2="84" stroke="#ffffff" stroke-opacity="0.2" stroke-width="2" stroke-linecap="round" />
+  <rect x="60" y="76" width="6" height="8" rx="2" fill="#ffffff" fill-opacity="0.26" />
+  <rect x="71" y="70" width="6" height="14" rx="2" fill="#ffffff" fill-opacity="0.34" />
+  <rect x="82" y="58" width="6" height="26" rx="2" fill="#ffffff" fill-opacity="0.44" />
+  <rect x="93" y="38" width="6" height="46" rx="2" fill="#ffffff" fill-opacity="0.56" />
+
+  <!-- Glowing crimson exponential/logarithmic response curve -->
+  <path
+    d="M56 83 C73 82 86 72 102 31"
+    fill="none"
+    stroke="#ff302c"
+    stroke-opacity="0.65"
+    stroke-width="7"
+    stroke-linecap="round"
+    filter="url(#curveGlow)"
+  />
+  <path
+    d="M56 83 C73 82 86 72 102 31"
+    fill="none"
+    stroke="url(#curveGrad)"
+    stroke-width="5"
+    stroke-linecap="round"
+  />
+  <circle cx="102" cy="31" r="4.5" fill="#ffffff" />
+</svg>

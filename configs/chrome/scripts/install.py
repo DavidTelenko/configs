@@ -176,7 +176,7 @@ def pack_extension(chrome_bin: str, ext_dir: Path) -> tuple[str, str, Path]:
         shutil.copytree(
             ext_dir,
             stage,
-            ignore=shutil.ignore_patterns("*.svg", "build.py", "__pycache__"),
+            ignore=shutil.ignore_patterns("build.py", "__pycache__"),
         )
 
         cmd = [chrome_bin, f"--pack-extension={stage}"]

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "YouTube Custom Keybindings",
+  "name": "YouTube Suite",
   "version": "1.0.0",
-  "description": "Customize all YouTube player keybindings and prioritize them over native browser shortcuts without focusing the player.",
+  "description": "Modular YouTube enhancement suite: classic Roboto font, inline controls, custom keybindings, Shorts & Playables blocker, and logarithmic volume.",
   "permissions": ["storage"],
   "icons": {
     "16": "icons/icon16.png",
@@ -11,8 +11,8 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_popup": "popup.html",
-    "default_title": "YouTube Custom Keybindings",
+    "default_popup": "popup/popup.html",
+    "default_title": "YouTube Suite",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -27,7 +27,10 @@
         "https://m.youtube.com/*",
         "https://www.youtube-nocookie.com/*"
       ],
-      "js": ["player_bridge.js"],
+      "js": [
+        "main/logarithmic_volume.js",
+        "main/player_bridge.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
@@ -37,7 +40,18 @@
         "https://m.youtube.com/*",
         "https://www.youtube-nocookie.com/*"
       ],
-      "js": ["actions.js", "content.js"],
+      "css": [
+        "styles/content_blocker.css",
+        "styles/inline_controls.css"
+      ],
+      "js": [
+        "shared/config.js",
+        "modules/classic_font.js",
+        "modules/content_blocker.js",
+        "modules/keybindings.js",
+        "modules/inline_controls.js",
+        "content_main.js"
+      ],
       "run_at": "document_start"
     }
   ]

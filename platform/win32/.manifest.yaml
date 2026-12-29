@@ -90,8 +90,6 @@ packages:
     scoop: true
   uv:
     scoop: true
-    hooks:
-      post: python -c "import resvg_py" 2>$null; if ($LASTEXITCODE -ne 0) { uv pip install --system resvg-py; exit $LASTEXITCODE }
   python:
     scoop: true
 
@@ -299,9 +297,9 @@ mounts:
   alacritty: true
   broot: ~/AppData/Roaming/dystroy/broot
   chrome:
-    check: python '{source}\build.py' --check; exit $LASTEXITCODE
-    run: python '{source}\build.py'; exit $LASTEXITCODE
-    undo: python '{source}\build.py' --clean; exit $LASTEXITCODE
+    check: node '{source}\build.mjs' --check; exit $LASTEXITCODE
+    run: node '{source}\build.mjs'; exit $LASTEXITCODE
+    undo: node '{source}\build.mjs' --clean; exit $LASTEXITCODE
   git:
     check: |
       if ((git config --global --get-all include.path) -notcontains '{source}/.gitconfig') {

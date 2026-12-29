@@ -118,8 +118,6 @@ packages:
     brew: true
   uv:
     brew: true
-    hooks:
-      post: python3 -c "import resvg_py" 2>/dev/null || uv pip install --system --break-system-packages resvg-py
 
   # system
   karabiner-elements:
@@ -281,9 +279,9 @@ mounts:
     source: broot/config
     target: ~/.config/broot
   chrome:
-    check: python3 "{source}/build.py" --check
-    run: python3 "{source}/build.py"
-    undo: python3 "{source}/build.py" --clean
+    check: node "{source}/build.mjs" --check
+    run: node "{source}/build.mjs"
+    undo: node "{source}/build.mjs" --clean
   cmus: true
   ghostty: true
   git:

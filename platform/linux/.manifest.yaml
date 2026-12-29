@@ -231,8 +231,6 @@ packages:
     script:
       check: command -v uv
       run: curl -LsSf https://astral.sh/uv/install.sh | sh
-    hooks:
-      post: python3 -c "import resvg_py" 2>/dev/null || sudo "$(command -v uv)" pip install --system --break-system-packages resvg-py
 
   # system
   acpi:
@@ -508,9 +506,9 @@ mounts:
     - source: asdf/.tool-versions
       target: ~/.tool-versions
   chrome:
-    check: python3 "{source}/build.py" --install --check
-    run: python3 "{source}/build.py" --install
-    undo: python3 "{source}/build.py" --uninstall
+    check: node "{source}/build.mjs" --install --check
+    run: node "{source}/build.mjs" --install
+    undo: node "{source}/build.mjs" --uninstall
   cmus: true
   dunst: true
   foot: true

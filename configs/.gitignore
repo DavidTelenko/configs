@@ -41,4 +41,3 @@ opencode/opencode-notifier-state.json
 
 chrome/*/icons/*.png
 chrome/.build/
-chrome/**/__pycache__/

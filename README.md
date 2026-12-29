@@ -10,6 +10,7 @@ It is constantly updating and is not a place familiar with stability.
 configs/             config files, one directory per app
 platform/
   .resources/            shared schema and assets (icons)
+  .src/                  bootstrap modules (manifest, install, mount, tweak, entries, util)
   bootstrap.nu           installs packages, mounts configs and applies tweaks from a manifest
   common/                cross-platform local/bin scripts
   linux/                 bootstrap.sh entry script, .manifest.yaml, local/bin scripts

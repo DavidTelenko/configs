@@ -347,7 +347,7 @@ mounts:
 
 tweaks:
   # linked one by one into `bin`, paths are relative to this file
-  scripts: [local/bin]
+  scripts: [local/bin, ../common/local/bin]
 
   registry:
     disable-bing-search:
@@ -438,6 +438,6 @@ tweaks:
         $path = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "My Games\Path of Exile 2\NeverSink's filter 2 - 2-SEMI-STRICT.filter"
         Remove-Item -LiteralPath $path -Force -ErrorAction Stop
     lua-types:
-      check: nu '{repo}\platform\lua-types.nu' --check; exit $LASTEXITCODE
-      run: nu '{repo}\platform\lua-types.nu'; exit $LASTEXITCODE
-      undo: nu '{repo}\platform\lua-types.nu' --clean; exit $LASTEXITCODE
+      check: nu '{repo}\platform\common\local\bin\lua-types.nu' --check; exit $LASTEXITCODE
+      run: nu '{repo}\platform\common\local\bin\lua-types.nu'; exit $LASTEXITCODE
+      undo: nu '{repo}\platform\common\local\bin\lua-types.nu' --clean; exit $LASTEXITCODE

@@ -312,10 +312,10 @@ mounts:
 
 tweaks:
   # linked one by one into `bin`, paths are relative to this file
-  scripts: [local/bin]
+  scripts: [local/bin, ../common/local/bin]
 
   commands:
     lua-types:
-      check: nu "{repo}/platform/lua-types.nu" --check
-      run: nu "{repo}/platform/lua-types.nu"
-      undo: nu "{repo}/platform/lua-types.nu" --clean
+      check: nu "{repo}/platform/common/local/bin/lua-types.nu" --check
+      run: nu "{repo}/platform/common/local/bin/lua-types.nu"
+      undo: nu "{repo}/platform/common/local/bin/lua-types.nu" --clean

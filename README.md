@@ -11,6 +11,7 @@ configs/             config files, one directory per app
 platform/
   .resources/            shared schema and assets (icons)
   bootstrap.nu           installs packages, mounts configs and applies tweaks from a manifest
+  common/                cross-platform local/bin scripts
   linux/                 bootstrap.sh entry script, .manifest.yaml, local/bin scripts
   darwin/                bootstrap.sh entry script, .manifest.yaml, local/bin scripts
   win32/                 bootstrap.ps1 entry script, .manifest.yaml, local/bin scripts

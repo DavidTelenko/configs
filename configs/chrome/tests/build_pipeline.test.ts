@@ -121,6 +121,13 @@ test("build.ts CLI clean, type-check, compile src->dist, icon build, and CRX3 pa
   res = spawnSync(process.execPath, [buildScript, "--check"], { encoding: "utf8" });
   assert.equal(res.status, 0, "Expected --check to pass after build");
 
+  // Verify compiled extension scripts remain strict classic scripts (no ES module syntax)
+  for (const rel of ["shared/config.js", "popup/popup.js", "content_main.js"]) {
+    const js = fs.readFileSync(path.join(SUITE_DIR, "dist", rel), "utf8");
+    assert.ok(js.startsWith('"use strict";'), `Expected ${rel} to emit "use strict";`);
+    assert.doesNotMatch(js, /^\s*(import|export)\b/m, `Expected ${rel} to be a classic script`);
+  }
+
   const chromeBin = findChrome();
   assert.ok(chromeBin);
   const { extId, version, crxPath } = packExtension(chromeBin, SUITE_DIR);

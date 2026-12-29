@@ -8,23 +8,27 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-import { findChrome, withHeadlessChrome } from "./chrome.mjs";
+import { type CdpSession, findChrome, withHeadlessChrome } from "./chrome.ts";
 
-export const SIZES = [16, 32, 48, 128];
+export const SIZES: readonly number[] = [16, 32, 48, 128];
 
 const SELF_PATH = fileURLToPath(import.meta.url);
-const CHROME_HELPER_PATH = path.join(path.dirname(SELF_PATH), "chrome.mjs");
+const CHROME_HELPER_PATH = path.join(path.dirname(SELF_PATH), "chrome.ts");
 
-export function iconSvg(extDir) {
+export interface BuildIconsOptions {
+  chromeBin?: string;
+}
+
+export function iconSvg(extDir: string): string {
   return path.join(extDir, "icons", "icon.svg");
 }
 
-export function expectedPngs(svgPath) {
+export function expectedPngs(svgPath: string): string[] {
   const dir = path.dirname(svgPath);
   return SIZES.map((size) => path.join(dir, `icon${size}.png`));
 }
 
-function statMtimeMs(filePath) {
+function statMtimeMs(filePath: string): number | null {
   try {
     const stat = fs.statSync(filePath);
     return stat.isFile() ? stat.mtimeMs : null;
@@ -33,7 +37,7 @@ function statMtimeMs(filePath) {
   }
 }
 
-export function checkIcons(extDir) {
+export function checkIcons(extDir: string): boolean {
   const svg = iconSvg(extDir);
   const svgMtime = statMtimeMs(svg);
   if (svgMtime === null) return true;
@@ -50,7 +54,11 @@ export function checkIcons(extDir) {
   });
 }
 
-async function renderSvgWithCdp(cdp, svgPath, sizes = SIZES) {
+async function renderSvgWithCdp(
+  cdp: CdpSession,
+  svgPath: string,
+  sizes: readonly number[] = SIZES
+): Promise<void> {
   const svgBase64 = fs.readFileSync(svgPath).toString("base64");
   const expr = `(async () => {
     const img = new Image();
@@ -69,10 +77,10 @@ async function renderSvgWithCdp(cdp, svgPath, sizes = SIZES) {
     return out;
   })()`;
 
-  const encoded = await cdp.evaluate(expr);
+  const encoded = await cdp.evaluate<Record<string, string>>(expr);
   const outDir = path.dirname(svgPath);
   for (const size of sizes) {
-    const b64 = encoded?.[size];
+    const b64 = encoded?.[String(size)];
     if (!b64) {
       throw new Error(`Failed to render ${size}px PNG for ${svgPath}`);
     }
@@ -80,14 +88,17 @@ async function renderSvgWithCdp(cdp, svgPath, sizes = SIZES) {
   }
 }
 
-export async function buildIconsBatch(extDirs, { chromeBin } = {}) {
+export async function buildIconsBatch(
+  extDirs: string[],
+  options: BuildIconsOptions = {}
+): Promise<void> {
   const targets = extDirs
     .map((extDir) => ({ extDir, svg: iconSvg(extDir) }))
     .filter(({ svg }) => statMtimeMs(svg) !== null);
 
   if (targets.length === 0) return;
 
-  const bin = chromeBin || findChrome();
+  const bin = options.chromeBin || findChrome();
   if (!bin) {
     console.error(
       "error: Chrome/Chromium binary not found; cannot rasterize SVG icons."
@@ -105,11 +116,14 @@ export async function buildIconsBatch(extDirs, { chromeBin } = {}) {
   });
 }
 
-export async function buildIcons(extDir, opts = {}) {
-  await buildIconsBatch([extDir], opts);
+export async function buildIcons(
+  extDir: string,
+  options: BuildIconsOptions = {}
+): Promise<void> {
+  await buildIconsBatch([extDir], options);
 }
 
-export function cleanIcons(extDir) {
+export function cleanIcons(extDir: string): void {
   const svg = iconSvg(extDir);
   if (statMtimeMs(svg) === null) return;
   for (const out of expectedPngs(svg)) {
@@ -117,7 +131,7 @@ export function cleanIcons(extDir) {
   }
 }
 
-async function main() {
+async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     options: {
       check: { type: "boolean", default: false },
@@ -127,7 +141,7 @@ async function main() {
   });
 
   if (positionals.length === 0) {
-    console.error("usage: icons.mjs [--check | --clean] <extDir>...");
+    console.error("usage: icons.ts [--check | --clean] <extDir>...");
     process.exit(1);
   }
   if (values.check && values.clean) {
@@ -147,8 +161,9 @@ async function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  main().catch((err) => {
-    console.error(`error: ${err.message}`);
+  main().catch((err: unknown) => {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`error: ${message}`);
     process.exit(1);
   });
 }

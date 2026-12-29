@@ -1,15 +1,15 @@
-((globalScope) => {
+((globalScope: typeof globalThis) => {
   const { FONT_PRESETS, mergeSubConfig } = globalScope.YTSuiteConfig;
   const STYLE_ID = "yt-suite-classic-font-style";
 
-  function isSupportedHost() {
+  function isSupportedHost(): boolean {
     const host = location.hostname;
     return host === "www.youtube.com" || host === "m.youtube.com";
   }
 
-  function buildFontCss(cfg) {
+  function buildFontCss(cfg: ClassicFontConfig): string {
     const family = FONT_PRESETS[cfg.fontPreset] || FONT_PRESETS.roboto;
-    const exclusions = [];
+    const exclusions: string[] = [];
     if (cfg.excludeCaptions) {
       exclusions.push(
         ":not(.ytp-caption-segment)",
@@ -45,8 +45,8 @@ ${universalSelector} {
 `.trim();
   }
 
-  function ensureStyleElement() {
-    let el = document.getElementById(STYLE_ID);
+  function ensureStyleElement(): HTMLStyleElement | null {
+    let el = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
     if (!el) {
       el = document.createElement("style");
       el.id = STYLE_ID;
@@ -58,7 +58,7 @@ ${universalSelector} {
     return el;
   }
 
-  function removeStyleElement() {
+  function removeStyleElement(): void {
     const el = document.getElementById(STYLE_ID);
     if (el) {
       el.remove();
@@ -67,7 +67,7 @@ ${universalSelector} {
 
   globalScope.YTSuiteModules = globalScope.YTSuiteModules || {};
   globalScope.YTSuiteModules.classicFont = {
-    apply(nextConfig) {
+    apply(nextConfig: ClassicFontConfig): void {
       if (!isSupportedHost()) {
         removeStyleElement();
         return;

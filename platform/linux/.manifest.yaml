@@ -506,9 +506,9 @@ mounts:
     - source: asdf/.tool-versions
       target: ~/.tool-versions
   chrome:
-    check: node "{source}/build.mjs" --install --check
-    run: node "{source}/build.mjs" --install
-    undo: node "{source}/build.mjs" --uninstall
+    check: node "{source}/build.ts" --install --check
+    run: node "{source}/build.ts" --install
+    undo: node "{source}/build.ts" --uninstall
   cmus: true
   dunst: true
   foot: true

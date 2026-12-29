@@ -1,19 +1,19 @@
-((globalScope) => {
+((globalScope: typeof globalThis) => {
   const { mergeSubConfig, resolveBlockedUrl } = globalScope.YTSuiteConfig;
 
   const ATTR_SHORTS = "ytSuiteBlockShorts";
   const ATTR_PLAYABLES = "ytSuiteBlockPlayables";
   const ATTR_HIDDEN = "ytSuiteHidden";
 
-  let config = mergeSubConfig("contentBlocker", null);
+  let config: ContentBlockerConfig = mergeSubConfig("contentBlocker", null);
   let sweepScheduled = false;
 
-  function isSupportedHost() {
+  function isSupportedHost(): boolean {
     const host = location.hostname;
     return host === "www.youtube.com" || host === "m.youtube.com";
   }
 
-  function applyRootFlags() {
+  function applyRootFlags(): void {
     const root = document.documentElement;
     if (!root) return;
 
@@ -31,7 +31,7 @@
     }
   }
 
-  function enforceUrlBlock() {
+  function enforceUrlBlock(): boolean {
     if (!isSupportedHost()) return false;
     const redirect = resolveBlockedUrl(location.pathname, location.search, config);
     if (redirect && redirect !== location.pathname + location.search) {
@@ -41,14 +41,12 @@
     return false;
   }
 
-  function sweepDynamicNodes() {
+  function sweepDynamicNodes(): void {
     sweepScheduled = false;
     if (!config.enabled || !isSupportedHost()) return;
 
-    // Catch Playables shelves whose title is "YouTube Playables" / "Playables"
-    // even when YouTube renders them without a direct /playables anchor.
     if (config.blockPlayables) {
-      const shelves = document.querySelectorAll(
+      const shelves = document.querySelectorAll<HTMLElement>(
         "ytd-rich-shelf-renderer, grid-shelf-view-model, ytd-shelf-renderer"
       );
       for (const shelf of shelves) {
@@ -56,17 +54,18 @@
         const titleEl = shelf.querySelector(
           "#title, .shelf-header-layout-wiz__title, h2, yt-formatted-string"
         );
-        const text = titleEl && titleEl.textContent ? titleEl.textContent.trim().toLowerCase() : "";
+        const text =
+          titleEl && titleEl.textContent ? titleEl.textContent.trim().toLowerCase() : "";
         if (text === "youtube playables" || text === "playables") {
-          const section = shelf.closest("ytd-rich-section-renderer") || shelf;
+          const section =
+            shelf.closest<HTMLElement>("ytd-rich-section-renderer") || shelf;
           section.dataset[ATTR_HIDDEN] = "playables";
         }
       }
     }
 
-    // Catch localized or custom-rendered Shorts filter chips & channel tabs
     if (config.blockShorts) {
-      const tabs = document.querySelectorAll("yt-tab-shape, tp-yt-paper-tab");
+      const tabs = document.querySelectorAll<HTMLElement>("yt-tab-shape, tp-yt-paper-tab");
       for (const tab of tabs) {
         if (tab.dataset[ATTR_HIDDEN] === "shorts") continue;
         const titleAttr = (tab.getAttribute("tab-title") || "").trim().toLowerCase();
@@ -78,20 +77,24 @@
     }
   }
 
-  function scheduleSweep() {
+  function scheduleSweep(): void {
     if (sweepScheduled || !config.enabled || !isSupportedHost()) return;
     sweepScheduled = true;
     requestAnimationFrame(sweepDynamicNodes);
   }
 
-  function handleClick(event) {
+  function handleClick(event: MouseEvent): void {
     if (!config.enabled || !isSupportedHost()) return;
-    const target = event.target && event.target.closest ? event.target.closest("a[href]") : null;
-    if (!target) return;
+    const rawTarget = event.target as Element | null;
+    const anchor =
+      rawTarget && typeof rawTarget.closest === "function"
+        ? rawTarget.closest<HTMLAnchorElement>("a[href]")
+        : null;
+    if (!anchor) return;
 
-    let url;
+    let url: URL;
     try {
-      url = new URL(target.href, location.origin);
+      url = new URL(anchor.href, location.origin);
     } catch {
       return;
     }
@@ -129,7 +132,7 @@
 
   globalScope.YTSuiteModules = globalScope.YTSuiteModules || {};
   globalScope.YTSuiteModules.contentBlocker = {
-    apply(nextConfig) {
+    apply(nextConfig: ContentBlockerConfig): void {
       config = mergeSubConfig("contentBlocker", nextConfig);
       applyRootFlags();
       if (!enforceUrlBlock()) {

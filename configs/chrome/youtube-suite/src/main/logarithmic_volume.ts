@@ -1,20 +1,25 @@
-((globalScope) => {
+((globalScope: typeof globalThis) => {
   const LOCAL_CACHE_KEY = "__yt_suite_config_cache_v1";
   const CONFIG_EVENT = "yt-suite:config";
 
-  const DEFAULT_LOG_VOL = {
+  const DEFAULT_LOG_VOL: LogarithmicVolumeConfig = {
     enabled: true,
     dynamicRangeDb: 40,
     preserveNormalization: true,
   };
 
-  function clamp01(value) {
+  interface MediaVolumeState {
+    logical: number;
+    actual: number;
+  }
+
+  function clamp01(value: number): number {
     if (!Number.isFinite(value) || value <= 0) return 0;
     if (value >= 1) return 1;
     return value;
   }
 
-  function linearToLogGain(x, dynamicRangeDb = 40) {
+  function linearToLogGain(x: number, dynamicRangeDb = 40): number {
     if (!Number.isFinite(x) || x <= 0) return 0;
     if (x >= 1) return 1;
     const db = Number.isFinite(dynamicRangeDb) && dynamicRangeDb > 0 ? dynamicRangeDb : 40;
@@ -22,7 +27,11 @@
     return (Math.pow(base, x) - 1) / (base - 1);
   }
 
-  function computeActualVolume(logical, playerVolumePct, cfg) {
+  function computeActualVolume(
+    logical: number,
+    playerVolumePct: number,
+    cfg: LogarithmicVolumeConfig | null | undefined
+  ): number {
     const v = clamp01(logical);
     if (!cfg || !cfg.enabled) {
       return v;
@@ -45,36 +54,40 @@
     return linearToLogGain(v, db);
   }
 
-  function sanitizeConfig(raw) {
+  function sanitizeConfig(raw: unknown): LogarithmicVolumeConfig {
     if (!raw || typeof raw !== "object") return { ...DEFAULT_LOG_VOL };
-    const db = Number(raw.dynamicRangeDb);
+    const src = raw as Record<string, unknown>;
+    const db = Number(src.dynamicRangeDb);
     return {
-      enabled: raw.enabled !== undefined ? Boolean(raw.enabled) : DEFAULT_LOG_VOL.enabled,
+      enabled: src.enabled !== undefined ? Boolean(src.enabled) : DEFAULT_LOG_VOL.enabled,
       dynamicRangeDb:
         Number.isFinite(db) && db >= 10 && db <= 80 ? db : DEFAULT_LOG_VOL.dynamicRangeDb,
       preserveNormalization:
-        raw.preserveNormalization !== undefined
-          ? Boolean(raw.preserveNormalization)
+        src.preserveNormalization !== undefined
+          ? Boolean(src.preserveNormalization)
           : DEFAULT_LOG_VOL.preserveNormalization,
     };
   }
 
-  function readCachedConfig() {
+  function readCachedConfig(): LogarithmicVolumeConfig {
     if (typeof window === "undefined") return { ...DEFAULT_LOG_VOL };
     try {
       const raw = window.localStorage && window.localStorage.getItem(LOCAL_CACHE_KEY);
       if (!raw) return { ...DEFAULT_LOG_VOL };
-      const parsed = JSON.parse(raw);
-      return sanitizeConfig(parsed && parsed.logarithmicVolume);
+      const parsed = JSON.parse(raw) as { logarithmicVolume?: unknown } | null;
+      return sanitizeConfig(parsed?.logarithmicVolume);
     } catch {
       return { ...DEFAULT_LOG_VOL };
     }
   }
 
-  function getOwningPlayerVolumePct(mediaEl) {
+  function getOwningPlayerVolumePct(mediaEl: MediaVolumeTarget): number {
     try {
       if (!mediaEl || typeof mediaEl.closest !== "function") return NaN;
-      const player = mediaEl.closest(".html5-video-player");
+      const player = mediaEl.closest(".html5-video-player") as
+        | { getVolume?: () => number }
+        | null
+        | undefined;
       if (player && typeof player.getVolume === "function") {
         const vol = Number(player.getVolume());
         if (Number.isFinite(vol)) return vol;
@@ -85,20 +98,24 @@
     return NaN;
   }
 
-  function installHook(MediaCtor, doc, win) {
+  function installHook(
+    MediaCtor: MediaCtorLike | undefined,
+    doc: DocumentQueryLike | undefined,
+    win: EventListenerHostLike | undefined
+  ): LogarithmicVolumeHook | null {
     if (!MediaCtor || !MediaCtor.prototype) return null;
     const nativeDesc = Object.getOwnPropertyDescriptor(MediaCtor.prototype, "volume");
     if (!nativeDesc || typeof nativeDesc.get !== "function" || typeof nativeDesc.set !== "function") {
       return null;
     }
 
-    const nativeGet = nativeDesc.get;
-    const nativeSet = nativeDesc.set;
-    const mediaState = new WeakMap();
-    const pendingReconcile = new WeakSet();
+    const nativeGet = nativeDesc.get as (this: MediaVolumeTarget) => number;
+    const nativeSet = nativeDesc.set as (this: MediaVolumeTarget, value: number) => void;
+    const mediaState = new WeakMap<MediaVolumeTarget, MediaVolumeState>();
+    const pendingReconcile = new WeakSet<MediaVolumeTarget>();
     let config = readCachedConfig();
 
-    function applyToElement(el, logical) {
+    function applyToElement(el: MediaVolumeTarget, logical: number): number {
       const v = clamp01(logical);
       const playerVol = getOwningPlayerVolumePct(el);
       const actual = computeActualVolume(v, playerVol, config);
@@ -107,7 +124,7 @@
       return actual;
     }
 
-    function scheduleReconcile(el) {
+    function scheduleReconcile(el: MediaVolumeTarget): void {
       if (pendingReconcile.has(el)) return;
       pendingReconcile.add(el);
       queueMicrotask(() => {
@@ -126,7 +143,7 @@
     Object.defineProperty(MediaCtor.prototype, "volume", {
       configurable: true,
       enumerable: true,
-      get() {
+      get(this: MediaVolumeTarget): number {
         const state = mediaState.get(this);
         const nativeVal = nativeGet.call(this);
         if (state && Math.abs(nativeVal - state.actual) < 1e-5) {
@@ -134,10 +151,9 @@
         }
         return nativeVal;
       },
-      set(value) {
+      set(this: MediaVolumeTarget, value: number): void {
         const num = Number(value);
         if (!Number.isFinite(num) || num < 0 || num > 1) {
-          // Delegate invalid inputs so the browser throws its native RangeError/TypeError
           nativeSet.call(this, value);
           return;
         }
@@ -148,7 +164,7 @@
       },
     });
 
-    function reapplyAll() {
+    function reapplyAll(): void {
       if (!doc || typeof doc.querySelectorAll !== "function") return;
       const elements = doc.querySelectorAll("video, audio");
       for (const el of elements) {
@@ -158,7 +174,7 @@
       }
     }
 
-    function applyConfig(nextCfg) {
+    function applyConfig(nextCfg: unknown): void {
       const sanitized = sanitizeConfig(nextCfg);
       const changed =
         sanitized.enabled !== config.enabled ||
@@ -172,8 +188,8 @@
 
     if (win && typeof win.addEventListener === "function") {
       win.addEventListener(CONFIG_EVENT, (event) => {
-        const detail = event && event.detail;
-        if (detail && detail.logarithmicVolume) {
+        const detail = event?.detail;
+        if (detail?.logarithmicVolume) {
           applyConfig(detail.logarithmicVolume);
         }
       });
@@ -185,28 +201,22 @@
       reapplyAll,
       linearToLogGain,
       computeActualVolume,
-      getLogicalVolume: (el) => {
+      getLogicalVolume: (el: MediaVolumeTarget) => {
         const state = mediaState.get(el);
         return state ? state.logical : nativeGet.call(el);
       },
-      getActualVolume: (el) => nativeGet.call(el),
+      getActualVolume: (el: MediaVolumeTarget) => nativeGet.call(el),
     };
   }
 
-  if (typeof globalScope.HTMLMediaElement === "function" && !globalScope.__ytSuiteLogVol) {
-    globalScope.__ytSuiteLogVol = installHook(
-      globalScope.HTMLMediaElement,
-      globalScope.document,
-      globalScope
-    );
+  if (typeof window !== "undefined" && typeof HTMLMediaElement === "function" && !window.__ytSuiteLogVol) {
+    window.__ytSuiteLogVol = installHook(HTMLMediaElement, document, window);
   }
 
-  if (typeof module !== "undefined" && module.exports) {
-    module.exports = {
-      linearToLogGain,
-      computeActualVolume,
-      sanitizeConfig,
-      installHook,
-    };
-  }
+  globalScope.__ytSuiteLogVolApi = {
+    linearToLogGain,
+    computeActualVolume,
+    sanitizeConfig,
+    installHook,
+  };
 })(typeof window !== "undefined" ? window : globalThis);

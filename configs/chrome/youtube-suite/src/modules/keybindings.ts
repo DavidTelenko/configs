@@ -1,15 +1,15 @@
-((globalScope) => {
+((globalScope: typeof globalThis) => {
   const { ACTIONS, mergeSubConfig, serializeKeyEvent } = globalScope.YTSuiteConfig;
 
   const EVENT_NAME = "yt-suite:keybinds:execute";
-  const ACTION_MAP = new Map(ACTIONS.map((a) => [a.id, a]));
+  const ACTION_MAP = new Map<string, KeybindingAction>(ACTIONS.map((a) => [a.id, a]));
 
-  let config = mergeSubConfig("keybindings", null);
-  let keyToAction = new Map();
-  const suppressedCodes = new Map();
+  let config: KeybindingsConfig = mergeSubConfig("keybindings", null);
+  let keyToAction = new Map<string, KeybindingAction>();
+  const suppressedCodes = new Map<string, ReturnType<typeof setTimeout>>();
 
-  function rebuildKeyMap() {
-    const map = new Map();
+  function rebuildKeyMap(): void {
+    const map = new Map<string, KeybindingAction>();
     const bindings = config.bindings || {};
     for (const [actionId, keys] of Object.entries(bindings)) {
       const action = ACTION_MAP.get(actionId);
@@ -23,21 +23,21 @@
     keyToAction = map;
   }
 
-  function isEditableElement(el) {
-    if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
+  function isEditableElement(el: EventTarget | null): boolean {
+    if (!el || !(el instanceof HTMLElement)) return false;
     const tag = el.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
       return true;
     }
     if (el.isContentEditable) return true;
-    const role = el.getAttribute && el.getAttribute("role");
+    const role = el.getAttribute("role");
     if (role === "textbox" || role === "searchbox" || role === "combobox") {
       return true;
     }
     return false;
   }
 
-  function isEditableTarget(event) {
+  function isEditableTarget(event: KeyboardEvent): boolean {
     if (typeof event.composedPath === "function") {
       for (const node of event.composedPath()) {
         if (isEditableElement(node)) return true;
@@ -48,7 +48,7 @@
     return false;
   }
 
-  function hasActivePlayer() {
+  function hasActivePlayer(): boolean {
     const path = location.pathname;
     if (
       path.startsWith("/watch") ||
@@ -61,14 +61,14 @@
     if (document.querySelector("ytd-miniplayer[active]")) {
       return true;
     }
-    const video = document.querySelector("#movie_player video");
+    const video = document.querySelector<HTMLVideoElement>("#movie_player video");
     if (video && !video.paused && video.readyState > 0) {
       return true;
     }
     return false;
   }
 
-  function markSuppressed(code) {
+  function markSuppressed(code: string): void {
     if (!code) return;
     const prevTimer = suppressedCodes.get(code);
     if (prevTimer) clearTimeout(prevTimer);
@@ -76,19 +76,19 @@
     suppressedCodes.set(code, timer);
   }
 
-  function clearSuppressed(code) {
+  function clearSuppressed(code: string): void {
     const timer = suppressedCodes.get(code);
     if (timer) clearTimeout(timer);
     suppressedCodes.delete(code);
   }
 
-  function blockEvent(event) {
+  function blockEvent(event: KeyboardEvent): void {
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
   }
 
-  function handleKeyDown(event) {
+  function handleKeyDown(event: KeyboardEvent): void {
     if (!config.enabled) return;
     if (!event.isTrusted || event.isComposing) return;
     if (isEditableTarget(event)) return;
@@ -110,25 +110,22 @@
       return;
     }
 
-    window.dispatchEvent(
-      new CustomEvent(EVENT_NAME, {
-        detail: {
-          actionId: action.id,
-          volumeStep: config.volumeStep,
-          showOsd: config.showOsd,
-        },
-      })
-    );
+    const detail: KeybindExecuteDetail = {
+      actionId: action.id,
+      volumeStep: config.volumeStep,
+      showOsd: config.showOsd,
+    };
+    window.dispatchEvent(new CustomEvent<KeybindExecuteDetail>(EVENT_NAME, { detail }));
   }
 
-  function handleKeyPress(event) {
+  function handleKeyPress(event: KeyboardEvent): void {
     if (!config.enabled || !event.isTrusted) return;
     if (suppressedCodes.has(event.code)) {
       blockEvent(event);
     }
   }
 
-  function handleKeyUp(event) {
+  function handleKeyUp(event: KeyboardEvent): void {
     if (!config.enabled || !event.isTrusted) return;
     if (suppressedCodes.has(event.code)) {
       blockEvent(event);
@@ -144,7 +141,7 @@
 
   globalScope.YTSuiteModules = globalScope.YTSuiteModules || {};
   globalScope.YTSuiteModules.keybindings = {
-    apply(nextConfig) {
+    apply(nextConfig: KeybindingsConfig): void {
       config = mergeSubConfig("keybindings", nextConfig);
       rebuildKeyMap();
     },

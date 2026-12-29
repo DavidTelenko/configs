@@ -1,42 +1,56 @@
 (() => {
   const EVENT_NAME = "yt-suite:keybinds:execute";
   const OSD_ID = "yt-suite-keybinds-osd";
-  let osdTimer = null;
+  let osdTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function getActivePlayerAndVideo() {
+  interface NativeKeyOptions {
+    key: string;
+    code: string;
+    keyCode: number;
+    ctrlKey?: boolean;
+    shiftKey?: boolean;
+    altKey?: boolean;
+  }
+
+  function getActivePlayerAndVideo(): {
+    player: YouTubePlayerElement | null;
+    video: HTMLVideoElement | null;
+  } {
     const path = location.pathname;
 
     if (path.startsWith("/shorts")) {
-      const shortsPlayer = document.querySelector("#shorts-player");
+      const shortsPlayer = document.querySelector<YouTubePlayerElement>("#shorts-player");
       const activeReelVideo =
-        document.querySelector("ytd-reel-video-renderer[is-active] video") ||
-        (shortsPlayer && shortsPlayer.querySelector("video")) ||
-        document.querySelector("video");
+        document.querySelector<HTMLVideoElement>("ytd-reel-video-renderer[is-active] video") ||
+        (shortsPlayer && shortsPlayer.querySelector<HTMLVideoElement>("video")) ||
+        document.querySelector<HTMLVideoElement>("video");
       return { player: shortsPlayer, video: activeReelVideo };
     }
 
     const miniplayerActive = document.querySelector("ytd-miniplayer[active]");
     if (miniplayerActive && !path.startsWith("/watch") && !path.startsWith("/live")) {
-      const miniPlayer = miniplayerActive.querySelector("#movie_player, .html5-video-player");
-      const miniVideo = miniplayerActive.querySelector("video");
+      const miniPlayer = miniplayerActive.querySelector<YouTubePlayerElement>(
+        "#movie_player, .html5-video-player"
+      );
+      const miniVideo = miniplayerActive.querySelector<HTMLVideoElement>("video");
       if (miniPlayer || miniVideo) {
         return { player: miniPlayer, video: miniVideo };
       }
     }
 
     const player =
-      document.querySelector("#movie_player") ||
-      document.querySelector(".html5-video-player");
+      document.querySelector<YouTubePlayerElement>("#movie_player") ||
+      document.querySelector<YouTubePlayerElement>(".html5-video-player");
     const video =
-      (player && player.querySelector("video.html5-main-video")) ||
-      (player && player.querySelector("video")) ||
-      document.querySelector("video.html5-main-video") ||
-      document.querySelector("video");
+      (player && player.querySelector<HTMLVideoElement>("video.html5-main-video")) ||
+      (player && player.querySelector<HTMLVideoElement>("video")) ||
+      document.querySelector<HTMLVideoElement>("video.html5-main-video") ||
+      document.querySelector<HTMLVideoElement>("video");
 
     return { player, video };
   }
 
-  function showOsd(text, enabled) {
+  function showOsd(text: string, enabled: boolean): void {
     if (!enabled || !text) return;
 
     const host = document.fullscreenElement || document.body;
@@ -80,10 +94,13 @@
     }, 900);
   }
 
-  function dispatchNativePlayerKey(player, opts) {
+  function dispatchNativePlayerKey(
+    player: YouTubePlayerElement | null,
+    opts: NativeKeyOptions
+  ): void {
     const target = player || document.activeElement || document.body;
     if (!target) return;
-    const init = {
+    const init: KeyboardEventInit = {
       key: opts.key,
       code: opts.code,
       keyCode: opts.keyCode,
@@ -98,10 +115,10 @@
     target.dispatchEvent(new KeyboardEvent("keyup", init));
   }
 
-  function clickButton(player, selector) {
+  function clickButton(player: YouTubePlayerElement | null, selector: string): boolean {
     const btn =
-      (player && player.querySelector(selector)) ||
-      document.querySelector(selector);
+      (player && player.querySelector<HTMLElement>(selector)) ||
+      document.querySelector<HTMLElement>(selector);
     if (btn) {
       btn.click();
       return true;
@@ -109,7 +126,11 @@
     return false;
   }
 
-  function seekTo(player, video, seconds) {
+  function seekTo(
+    player: YouTubePlayerElement | null,
+    video: HTMLVideoElement | null,
+    seconds: number
+  ): void {
     const dur =
       player && typeof player.getDuration === "function"
         ? player.getDuration()
@@ -126,29 +147,39 @@
     }
   }
 
-  function getCurrentTime(player, video) {
+  function getCurrentTime(
+    player: YouTubePlayerElement | null,
+    video: HTMLVideoElement | null
+  ): number {
     if (player && typeof player.getCurrentTime === "function") {
       return player.getCurrentTime();
     }
     return video ? video.currentTime : 0;
   }
 
-  function getDuration(player, video) {
+  function getDuration(
+    player: YouTubePlayerElement | null,
+    video: HTMLVideoElement | null
+  ): number {
     if (player && typeof player.getDuration === "function") {
       return player.getDuration();
     }
     return video ? video.duration : NaN;
   }
 
-  function adjustVolume(player, video, delta, osdEnabled) {
-    let nextVol;
+  function adjustVolume(
+    player: YouTubePlayerElement | null,
+    video: HTMLVideoElement | null,
+    delta: number,
+    osdEnabled: boolean
+  ): void {
+    let nextVol: number;
     if (
       player &&
       typeof player.getVolume === "function" &&
       typeof player.setVolume === "function"
     ) {
-      const muted =
-        typeof player.isMuted === "function" ? player.isMuted() : false;
+      const muted = typeof player.isMuted === "function" ? player.isMuted() : false;
       const cur = player.getVolume();
       if (muted && delta > 0 && typeof player.unMute === "function") {
         player.unMute();
@@ -165,7 +196,6 @@
       return;
     }
 
-    // Re-sync logarithmic volume curve if active
     if (window.__ytSuiteLogVol && typeof window.__ytSuiteLogVol.reapplyAll === "function") {
       window.__ytSuiteLogVol.reapplyAll();
     }
@@ -173,8 +203,12 @@
     showOsd(`Volume: ${nextVol}%`, osdEnabled);
   }
 
-  function toggleMute(player, video, osdEnabled) {
-    let muted;
+  function toggleMute(
+    player: YouTubePlayerElement | null,
+    video: HTMLVideoElement | null,
+    osdEnabled: boolean
+  ): void {
+    let muted: boolean;
     let vol = 0;
 
     if (
@@ -202,7 +236,11 @@
     showOsd(muted ? "Muted" : `Volume: ${vol}%`, osdEnabled);
   }
 
-  function togglePlayPause(player, video, osdEnabled) {
+  function togglePlayPause(
+    player: YouTubePlayerElement | null,
+    video: HTMLVideoElement | null,
+    osdEnabled: boolean
+  ): void {
     if (
       player &&
       typeof player.getPlayerState === "function" &&
@@ -222,7 +260,7 @@
 
     if (video) {
       if (video.paused) {
-        video.play();
+        void video.play();
         showOsd("Playing", osdEnabled);
       } else {
         video.pause();
@@ -231,7 +269,12 @@
     }
   }
 
-  function adjustSpeed(player, video, mode, osdEnabled) {
+  function adjustSpeed(
+    player: YouTubePlayerElement | null,
+    video: HTMLVideoElement | null,
+    mode: "up" | "down" | "reset",
+    osdEnabled: boolean
+  ): void {
     const defaultRates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
     let rates = defaultRates;
     if (player && typeof player.getAvailablePlaybackRates === "function") {
@@ -268,7 +311,12 @@
     showOsd(`Speed: ${next}x`, osdEnabled);
   }
 
-  function stepFrame(player, video, direction, osdEnabled) {
+  function stepFrame(
+    player: YouTubePlayerElement | null,
+    video: HTMLVideoElement | null,
+    direction: 1 | -1,
+    osdEnabled: boolean
+  ): void {
     if (player && typeof player.pauseVideo === "function") {
       player.pauseVideo();
     } else if (video && !video.paused) {
@@ -279,7 +327,12 @@
     showOsd(direction > 0 ? "+1 frame" : "-1 frame", osdEnabled);
   }
 
-  function seekPercent(player, video, pct, osdEnabled) {
+  function seekPercent(
+    player: YouTubePlayerElement | null,
+    video: HTMLVideoElement | null,
+    pct: number,
+    osdEnabled: boolean
+  ): void {
     const dur = getDuration(player, video);
     if (!Number.isFinite(dur) || dur <= 0) return;
     const target = pct >= 1 ? Math.max(0, dur - 0.1) : dur * pct;
@@ -288,11 +341,11 @@
     showOsd(`Seek: ${label}`, osdEnabled);
   }
 
-  function focusSearchBox() {
+  function focusSearchBox(): void {
     const input =
-      document.querySelector("input.ytSearchboxComponentInput") ||
-      document.querySelector("input#search") ||
-      document.querySelector('input[name="search_query"]');
+      document.querySelector<HTMLInputElement>("input.ytSearchboxComponentInput") ||
+      document.querySelector<HTMLInputElement>("input#search") ||
+      document.querySelector<HTMLInputElement>('input[name="search_query"]');
     if (input) {
       input.focus();
       if (typeof input.select === "function") {
@@ -301,8 +354,10 @@
     }
   }
 
-  function executeAction(detail) {
-    const { actionId, volumeStep = 5, showOsd: osdEnabled = true } = detail || {};
+  function executeAction(detail: KeybindExecuteDetail | null | undefined): void {
+    const { actionId, volumeStep = 5, showOsd: osdEnabled = true } = detail || {
+      actionId: "",
+    };
 
     if (actionId === "focusSearch") {
       focusSearchBox();
@@ -465,7 +520,8 @@
     }
   }
 
-  window.addEventListener(EVENT_NAME, (event) => {
-    executeAction(event.detail);
+  window.addEventListener(EVENT_NAME, (event: Event) => {
+    const customEvent = event as CustomEvent<KeybindExecuteDetail>;
+    executeAction(customEvent.detail);
   });
 })();

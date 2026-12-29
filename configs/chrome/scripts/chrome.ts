@@ -8,9 +8,42 @@ const LINUX_CHROME_BINS = [
   "google-chrome-stable",
   "chromium",
   "chromium-browser",
-];
+] as const;
 
-function isFile(filePath) {
+interface CdpTarget {
+  type: string;
+  webSocketDebuggerUrl?: string;
+}
+
+interface CdpError {
+  code: number;
+  message: string;
+}
+
+interface CdpEvaluateResult {
+  result?: {
+    value?: unknown;
+  };
+  exceptionDetails?: {
+    text?: string;
+    exception?: {
+      description?: string;
+    };
+  };
+}
+
+interface CdpMessage {
+  id?: number;
+  result?: unknown;
+  error?: CdpError;
+}
+
+export interface CdpSession {
+  send<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
+  evaluate<T = unknown>(expression: string): Promise<T>;
+}
+
+function isFile(filePath: string): boolean {
   try {
     return fs.statSync(filePath).isFile();
   } catch {
@@ -18,7 +51,7 @@ function isFile(filePath) {
   }
 }
 
-export function which(cmd) {
+export function which(cmd: string): string | null {
   const pathEnv = process.env.PATH || "";
   const dirs = pathEnv.split(path.delimiter).filter(Boolean);
   const exts =
@@ -42,7 +75,7 @@ export function which(cmd) {
   return null;
 }
 
-function findChromeWindows() {
+function findChromeWindows(): string | null {
   for (const name of ["chrome", "chrome.exe", "google-chrome"]) {
     const found = which(name);
     if (found) return found;
@@ -78,7 +111,7 @@ function findChromeWindows() {
   return null;
 }
 
-function findChromeMacos() {
+function findChromeMacos(): string | null {
   for (const name of ["google-chrome", "chromium"]) {
     const found = which(name);
     if (found) return found;
@@ -97,7 +130,7 @@ function findChromeMacos() {
   return null;
 }
 
-export function findChrome() {
+export function findChrome(): string | null {
   if (process.platform === "win32") return findChromeWindows();
   if (process.platform === "darwin") return findChromeMacos();
   for (const name of LINUX_CHROME_BINS) {
@@ -107,15 +140,15 @@ export function findChrome() {
   return null;
 }
 
-async function waitForPageTarget(httpOrigin, timeoutMs = 5000) {
+async function waitForPageTarget(httpOrigin: string, timeoutMs = 5000): Promise<string> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
       const res = await fetch(`${httpOrigin}/json/list`);
       if (res.ok) {
-        const targets = await res.json();
+        const targets = (await res.json()) as CdpTarget[];
         const page = targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
-        if (page) return page.webSocketDebuggerUrl;
+        if (page?.webSocketDebuggerUrl) return page.webSocketDebuggerUrl;
       }
     } catch {
       // Retry until DevTools HTTP endpoint responds
@@ -125,12 +158,15 @@ async function waitForPageTarget(httpOrigin, timeoutMs = 5000) {
   throw new Error("Timed out waiting for headless Chrome page target.");
 }
 
-function createCdpSession(ws) {
+function createCdpSession(ws: WebSocket): CdpSession {
   let nextId = 1;
-  const pending = new Map();
+  const pending = new Map<
+    number,
+    { resolve: (value: unknown) => void; reject: (reason: Error) => void }
+  >();
 
   ws.addEventListener("message", (event) => {
-    const msg = JSON.parse(String(event.data));
+    const msg = JSON.parse(String(event.data)) as CdpMessage;
     if (msg.id === undefined) return;
     const entry = pending.get(msg.id);
     if (!entry) return;
@@ -149,16 +185,19 @@ function createCdpSession(ws) {
     pending.clear();
   });
 
-  function send(method, params = {}) {
+  function send<T = unknown>(method: string, params: Record<string, unknown> = {}): Promise<T> {
     return new Promise((resolve, reject) => {
       const id = nextId++;
-      pending.set(id, { resolve, reject });
+      pending.set(id, {
+        resolve: (val) => resolve(val as T),
+        reject,
+      });
       ws.send(JSON.stringify({ id, method, params }));
     });
   }
 
-  async function evaluate(expression) {
-    const res = await send("Runtime.evaluate", {
+  async function evaluate<T = unknown>(expression: string): Promise<T> {
+    const res = await send<CdpEvaluateResult>("Runtime.evaluate", {
       expression,
       awaitPromise: true,
       returnByValue: true,
@@ -170,13 +209,16 @@ function createCdpSession(ws) {
         "Runtime.evaluate failed";
       throw new Error(desc);
     }
-    return res.result?.value;
+    return res.result?.value as T;
   }
 
   return { send, evaluate };
 }
 
-export async function withHeadlessChrome(chromeBin, fn) {
+export async function withHeadlessChrome<T>(
+  chromeBin: string,
+  fn: (cdp: CdpSession) => Promise<T>
+): Promise<T> {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "chrome-build-"));
   const proc = spawn(
     chromeBin,
@@ -192,9 +234,9 @@ export async function withHeadlessChrome(chromeBin, fn) {
     { stdio: ["ignore", "ignore", "pipe"] }
   );
 
-  let ws = null;
+  let ws: WebSocket | null = null;
   try {
-    const browserWsUrl = await new Promise((resolve, reject) => {
+    const browserWsUrl = await new Promise<string>((resolve, reject) => {
       let stderrBuf = "";
       const timer = setTimeout(() => {
         reject(new Error(`Timed out starting headless Chrome.\n${stderrBuf}`));
@@ -205,7 +247,7 @@ export async function withHeadlessChrome(chromeBin, fn) {
         reject(new Error(`Headless Chrome exited early (code ${code}).\n${stderrBuf}`));
       });
 
-      proc.stderr.on("data", (chunk) => {
+      proc.stderr.on("data", (chunk: Buffer) => {
         stderrBuf += chunk.toString();
         const match = stderrBuf.match(/DevTools listening on (ws:\/\/\S+)/);
         if (match) {
@@ -221,9 +263,9 @@ export async function withHeadlessChrome(chromeBin, fn) {
     const pageWsUrl = await waitForPageTarget(httpOrigin);
 
     ws = new WebSocket(pageWsUrl);
-    await new Promise((resolve, reject) => {
-      ws.addEventListener("open", resolve, { once: true });
-      ws.addEventListener("error", () => reject(new Error("Failed to open CDP WebSocket.")), {
+    await new Promise<void>((resolve, reject) => {
+      ws!.addEventListener("open", () => resolve(), { once: true });
+      ws!.addEventListener("error", () => reject(new Error("Failed to open CDP WebSocket.")), {
         once: true,
       });
     });
@@ -241,7 +283,7 @@ export async function withHeadlessChrome(chromeBin, fn) {
     }
 
     if (proc.exitCode === null) {
-      await new Promise((resolve) => {
+      await new Promise<void>((resolve) => {
         const killTimer = setTimeout(() => {
           try {
             proc.kill();

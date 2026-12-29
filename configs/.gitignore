@@ -40,4 +40,6 @@ opencode/service.json
 opencode/opencode-notifier-state.json
 
 chrome/*/icons/*.png
+chrome/*/dist/
 chrome/.build/
+chrome/node_modules/

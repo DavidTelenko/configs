@@ -1,4 +1,4 @@
-((globalScope) => {
+((globalScope: typeof globalThis) => {
   const ATTR_PLAYER = "ytInlineControls";
   const ATTR_HOST = "ytInlineControlsHost";
   const ATTR_THEATER = "ytInlineControlsTheater";
@@ -9,14 +9,39 @@
   const VAR_TOOLTIP_OFFSET = "--yt-ic-tooltip-offset";
   const BAR_TOP_GAP = 2;
 
-  function clamp01(value) {
+  interface RawStop extends RgbaColor {
+    pos: number | null;
+  }
+
+  interface PlayerAndHost {
+    moviePlayer: HTMLElement;
+    video: HTMLVideoElement | null;
+    host: HTMLElement;
+    isTheater: boolean;
+  }
+
+  interface BarGeometry {
+    visible: boolean;
+    barHeight: number;
+    tooltipOffset: number;
+  }
+
+  interface ChapterPlayItem {
+    playEl: HTMLElement;
+    start: number;
+    span: number;
+    playScale: number;
+    playedEnd: number;
+  }
+
+  function clamp01(value: number): number {
     if (!Number.isFinite(value) || value <= 0) return 0;
     if (value >= 1) return 1;
     return value;
   }
 
-  function splitTopLevelCommas(str) {
-    const parts = [];
+  function splitTopLevelCommas(str: string): string[] {
+    const parts: string[] = [];
     let depth = 0;
     let start = 0;
     for (let i = 0; i < str.length; i += 1) {
@@ -33,7 +58,7 @@
     return parts;
   }
 
-  function parseColorToken(token) {
+  function parseColorToken(token: string): RgbaColor | null {
     const rgbMatch = token.match(
       /rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)(?:\s*,\s*([0-9.]+))?\s*\)/i
     );
@@ -88,13 +113,13 @@
     return null;
   }
 
-  function parseLinearGradient(cssValue) {
+  function parseLinearGradient(cssValue: string): ParsedLinearGradient | null {
     if (typeof cssValue !== "string") return null;
     const idx = cssValue.indexOf("linear-gradient(");
     if (idx === -1) return null;
 
     let depth = 0;
-    let bodyStart = idx + "linear-gradient(".length;
+    const bodyStart = idx + "linear-gradient(".length;
     let bodyEnd = -1;
     for (let i = bodyStart; i < cssValue.length; i += 1) {
       const ch = cssValue[i];
@@ -120,7 +145,7 @@
       startIdx = 1;
     }
 
-    const rawStops = [];
+    const rawStops: RawStop[] = [];
     for (let i = startIdx; i < args.length; i += 1) {
       const part = args[i].trim();
       const color = parseColorToken(part);
@@ -140,7 +165,6 @@
     if (rawStops[0].pos === null) rawStops[0].pos = 0;
     if (rawStops[rawStops.length - 1].pos === null) rawStops[rawStops.length - 1].pos = 1;
 
-    // Fill any missing intermediate stop positions linearly
     let i = 0;
     while (i < rawStops.length) {
       if (rawStops[i].pos !== null) {
@@ -152,25 +176,34 @@
       while (nextIdx < rawStops.length && rawStops[nextIdx].pos === null) {
         nextIdx += 1;
       }
-      const span = rawStops[nextIdx].pos - rawStops[prevIdx].pos;
+      const prevPos = rawStops[prevIdx].pos!;
+      const nextPos = rawStops[nextIdx].pos!;
+      const span = nextPos - prevPos;
       const count = nextIdx - prevIdx;
       for (let k = prevIdx + 1; k < nextIdx; k += 1) {
-        rawStops[k].pos = rawStops[prevIdx].pos + (span * (k - prevIdx)) / count;
+        rawStops[k].pos = prevPos + (span * (k - prevIdx)) / count;
       }
       i = nextIdx;
     }
 
-    // Ensure non-decreasing stop positions
-    for (let k = 1; k < rawStops.length; k += 1) {
-      if (rawStops[k].pos < rawStops[k - 1].pos) {
-        rawStops[k].pos = rawStops[k - 1].pos;
+    const stops: GradientStop[] = rawStops.map((s) => ({
+      r: s.r,
+      g: s.g,
+      b: s.b,
+      a: s.a,
+      pos: s.pos ?? 0,
+    }));
+
+    for (let k = 1; k < stops.length; k += 1) {
+      if (stops[k].pos < stops[k - 1].pos) {
+        stops[k].pos = stops[k - 1].pos;
       }
     }
 
-    return { direction, stops: rawStops };
+    return { direction, stops };
   }
 
-  function interpolateGradientColor(stops, t) {
+  function interpolateGradientColor(stops: readonly GradientStop[], t: number): RgbaColor {
     const pos = clamp01(t);
     if (pos <= stops[0].pos) return stops[0];
     const last = stops[stops.length - 1];
@@ -193,7 +226,7 @@
     return last;
   }
 
-  function formatColor(c) {
+  function formatColor(c: RgbaColor): string {
     const r = Math.round(c.r);
     const g = Math.round(c.g);
     const b = Math.round(c.b);
@@ -203,17 +236,16 @@
     return `rgba(${r}, ${g}, ${b}, ${Number(c.a.toFixed(3))})`;
   }
 
-  function formatPct(value) {
+  function formatPct(value: number): string {
     const pct = clamp01(value) * 100;
     return `${Number(pct.toFixed(2))}%`;
   }
 
-  /**
-   * Slices a parsed linear-gradient to the normalized sub-interval [start, end]
-   * of [0, 1], returning a CSS linear-gradient(...) string whose 0%..100% stops
-   * seamlessly match the global gradient across chapter fragment boundaries.
-   */
-  function sliceLinearGradient(parsed, start, end) {
+  function sliceLinearGradient(
+    parsed: ParsedLinearGradient | null,
+    start: number,
+    end: number
+  ): string | null {
     if (!parsed || !Array.isArray(parsed.stops) || parsed.stops.length < 2) {
       return null;
     }
@@ -241,7 +273,7 @@
     return `linear-gradient(${parsed.direction}, ${outStops.join(", ")})`;
   }
 
-  function parseScaleX(transformStr) {
+  function parseScaleX(transformStr: string | null | undefined): number {
     if (!transformStr || transformStr === "none") return NaN;
     const scaleMatch = transformStr.match(/scaleX\(\s*([0-9.eE+-]+)\s*\)/);
     if (scaleMatch) {
@@ -256,16 +288,14 @@
     return NaN;
   }
 
-  const pureExports = {
+  const pureExports: InlineControlsPureApi = {
     parseLinearGradient,
     interpolateGradientColor,
     sliceLinearGradient,
     parseScaleX,
   };
 
-  if (typeof module !== "undefined" && module.exports) {
-    module.exports = pureExports;
-  }
+  globalScope.__ytSuiteInlineControlsApi = pureExports;
 
   if (typeof document === "undefined" || !globalScope.YTSuiteConfig) {
     return;
@@ -273,41 +303,41 @@
 
   const { mergeSubConfig } = globalScope.YTSuiteConfig;
 
-  let config = mergeSubConfig("inlineControls", null);
-  let activePlayer = null;
-  let activeHost = null;
-  let currentVideo = null;
-  let resizeObserver = null;
-  let playerClassObserver = null;
+  let config: InlineControlsConfig = mergeSubConfig("inlineControls", null);
+  let activePlayer: HTMLElement | null = null;
+  let activeHost: HTMLElement | null = null;
+  let currentVideo: HTMLVideoElement | null = null;
+  let resizeObserver: ResizeObserver | null = null;
+  let playerClassObserver: MutationObserver | null = null;
   let rafId = 0;
   let syncScheduled = false;
   let isHoveringProgress = false;
-  let boundProgressEl = null;
-  let cachedGradientPlayer = null;
-  let cachedParsedGradient = null;
+  let boundProgressEl: HTMLElement | null = null;
+  let cachedGradientPlayer: HTMLElement | null = null;
+  let cachedParsedGradient: ParsedLinearGradient | null = null;
   let gradientSampled = false;
 
-  function isSupportedHost() {
+  function isSupportedHost(): boolean {
     const host = location.hostname;
     return host === "www.youtube.com" || host === "m.youtube.com";
   }
 
-  function isWatchPage() {
+  function isWatchPage(): boolean {
     const path = location.pathname;
     return path.startsWith("/watch") || path.startsWith("/live");
   }
 
-  function isFullscreen(moviePlayer) {
+  function isFullscreen(moviePlayer: HTMLElement | null): boolean {
     return (
       Boolean(document.fullscreenElement) ||
       Boolean(moviePlayer && moviePlayer.classList.contains("ytp-fullscreen"))
     );
   }
 
-  function findPlayerAndHost() {
+  function findPlayerAndHost(): PlayerAndHost | null {
     if (!config.enabled || !isSupportedHost() || !isWatchPage()) return null;
 
-    const moviePlayer = document.querySelector("#movie_player");
+    const moviePlayer = document.querySelector<HTMLElement>("#movie_player");
     if (
       !moviePlayer ||
       isFullscreen(moviePlayer) ||
@@ -317,41 +347,44 @@
       return null;
     }
 
-    const fullBleed = moviePlayer.closest("#full-bleed-container");
+    const fullBleed = moviePlayer.closest<HTMLElement>("#full-bleed-container");
     if (fullBleed) {
       if (!config.enableTheaterView) return null;
       const video =
-        moviePlayer.querySelector("video.html5-main-video") ||
-        moviePlayer.querySelector("video");
+        moviePlayer.querySelector<HTMLVideoElement>("video.html5-main-video") ||
+        moviePlayer.querySelector<HTMLVideoElement>("video");
       return { moviePlayer, video, host: fullBleed, isTheater: true };
     }
 
     if (!config.enableDefaultView) return null;
-    const host = moviePlayer.closest("#player");
+    const host = moviePlayer.closest<HTMLElement>("#player");
     if (!host) return null;
 
     const video =
-      moviePlayer.querySelector("video.html5-main-video") ||
-      moviePlayer.querySelector("video");
+      moviePlayer.querySelector<HTMLVideoElement>("video.html5-main-video") ||
+      moviePlayer.querySelector<HTMLVideoElement>("video");
     return { moviePlayer, video, host, isTheater: false };
   }
 
-  function clearGradientOverrides(root) {
+  function clearGradientOverrides(root: Element | null): void {
     if (!root) return;
-    const els = root.querySelectorAll('.ytp-play-progress[data-yt-ic-grad="1"]');
+    const els = root.querySelectorAll<HTMLElement>('.ytp-play-progress[data-yt-ic-grad="1"]');
     for (const el of els) {
       el.style.removeProperty("background-image");
       delete el.dataset.ytIcGrad;
     }
   }
 
-  function resetGradientCache() {
+  function resetGradientCache(): void {
     cachedGradientPlayer = null;
     cachedParsedGradient = null;
     gradientSampled = false;
   }
 
-  function getNativeProgressGradient(moviePlayer, sampleEl) {
+  function getNativeProgressGradient(
+    moviePlayer: HTMLElement,
+    sampleEl: HTMLElement | null
+  ): ParsedLinearGradient | null {
     if (cachedGradientPlayer === moviePlayer && gradientSampled) {
       return cachedParsedGradient;
     }
@@ -375,7 +408,10 @@
     return cachedParsedGradient;
   }
 
-  function syncTimelineGradient(moviePlayer, overridePlayedRatio) {
+  function syncTimelineGradient(
+    moviePlayer: HTMLElement | null,
+    overridePlayedRatio: number | null
+  ): void {
     if (!moviePlayer) return;
 
     if (
@@ -387,12 +423,12 @@
       return;
     }
 
-    const progressBar = moviePlayer.querySelector(".ytp-progress-bar");
+    const progressBar = moviePlayer.querySelector<HTMLElement>(".ytp-progress-bar");
     if (!progressBar) return;
 
-    const containers = progressBar.querySelectorAll(".ytp-chapters-container");
+    const containers = progressBar.querySelectorAll<HTMLElement>(".ytp-chapters-container");
     for (const container of containers) {
-      const chapters = container.querySelectorAll(".ytp-chapter-hover-container");
+      const chapters = container.querySelectorAll<HTMLElement>(".ytp-chapter-hover-container");
       if (chapters.length <= 1) {
         clearGradientOverrides(container);
         continue;
@@ -401,13 +437,13 @@
       const cw = container.offsetWidth;
       if (cw <= 0) continue;
 
-      const items = [];
+      const items: ChapterPlayItem[] = [];
       let inferredPlayedRatio = 0;
 
       for (const ch of chapters) {
         const w = ch.offsetWidth;
         if (w <= 0) continue;
-        const playEl = ch.querySelector(".ytp-play-progress");
+        const playEl = ch.querySelector<HTMLElement>(".ytp-play-progress");
         if (!playEl) continue;
 
         const start = ch.offsetLeft / cw;
@@ -415,8 +451,8 @@
         const span = end - start;
         if (span <= 0) continue;
 
-        let playScale;
-        if (overridePlayedRatio !== null && overridePlayedRatio !== undefined) {
+        let playScale: number;
+        if (overridePlayedRatio !== null) {
           playScale = clamp01((overridePlayedRatio - start) / span);
         } else {
           playScale = parseScaleX(playEl.style.transform);
@@ -448,9 +484,7 @@
       }
 
       const effectivePlayed =
-        overridePlayedRatio !== null && overridePlayedRatio !== undefined
-          ? clamp01(overridePlayedRatio)
-          : clamp01(inferredPlayedRatio);
+        overridePlayedRatio !== null ? clamp01(overridePlayedRatio) : clamp01(inferredPlayedRatio);
 
       for (const item of items) {
         if (effectivePlayed <= 1e-6 || item.playScale <= 1e-6) {
@@ -477,7 +511,7 @@
     }
   }
 
-  function clearHost(host) {
+  function clearHost(host: HTMLElement | null): void {
     if (!host) return;
     delete host.dataset[ATTR_HOST];
     delete host.dataset[ATTR_THEATER];
@@ -485,7 +519,7 @@
     host.style.removeProperty(VAR_BAR_HEIGHT);
   }
 
-  function clearPlayer(player) {
+  function clearPlayer(player: HTMLElement | null): void {
     if (!player) return;
     clearGradientOverrides(player);
     delete player.dataset[ATTR_PLAYER];
@@ -496,21 +530,21 @@
     player.style.removeProperty(VAR_TOOLTIP_OFFSET);
   }
 
-  function onProgressEnter() {
+  function onProgressEnter(): void {
     isHoveringProgress = true;
   }
 
-  function onProgressLeave() {
+  function onProgressLeave(): void {
     isHoveringProgress = false;
   }
 
-  function onProgressPointer() {
+  function onProgressPointer(): void {
     if (activePlayer) {
       syncTimelineGradient(activePlayer, null);
     }
   }
 
-  function unbindProgressHover() {
+  function unbindProgressHover(): void {
     if (!boundProgressEl) return;
     boundProgressEl.removeEventListener("mouseenter", onProgressEnter);
     boundProgressEl.removeEventListener("mouseleave", onProgressLeave);
@@ -521,9 +555,9 @@
     isHoveringProgress = false;
   }
 
-  function bindProgressHover(moviePlayer) {
+  function bindProgressHover(moviePlayer: HTMLElement | null): void {
     const el = moviePlayer
-      ? moviePlayer.querySelector(".ytp-progress-bar-container")
+      ? moviePlayer.querySelector<HTMLElement>(".ytp-progress-bar-container")
       : null;
     if (el === boundProgressEl) return;
     unbindProgressHover();
@@ -536,13 +570,13 @@
     el.addEventListener("pointerup", onProgressPointer, { passive: true });
   }
 
-  function measureBarGeometry(moviePlayer) {
+  function measureBarGeometry(moviePlayer: HTMLElement): BarGeometry {
     const mpStyle = getComputedStyle(moviePlayer);
     if (mpStyle.display === "none" || mpStyle.visibility === "hidden") {
       return { visible: false, barHeight: 0, tooltipOffset: 0 };
     }
 
-    const chromeBottom = moviePlayer.querySelector(".ytp-chrome-bottom");
+    const chromeBottom = moviePlayer.querySelector<HTMLElement>(".ytp-chrome-bottom");
     if (!chromeBottom) {
       return { visible: false, barHeight: 0, tooltipOffset: 0 };
     }
@@ -560,7 +594,7 @@
       return { visible: false, barHeight: 0, tooltipOffset: 0 };
     }
 
-    const progressContainer = chromeBottom.querySelector(
+    const progressContainer = chromeBottom.querySelector<HTMLElement>(
       ".ytp-progress-bar-container"
     );
     let totalHeight = cbRect.height;
@@ -579,7 +613,7 @@
     return { visible: true, barHeight, tooltipOffset };
   }
 
-  function applyGeometry(moviePlayer, host) {
+  function applyGeometry(moviePlayer: HTMLElement, host: HTMLElement): void {
     const { visible, barHeight, tooltipOffset } = measureBarGeometry(moviePlayer);
     const vis = visible ? "true" : "false";
     const heightPx = `${barHeight}px`;
@@ -602,7 +636,7 @@
     }
   }
 
-  function formatTime(seconds) {
+  function formatTime(seconds: number): string {
     const total = Math.max(0, Math.floor(seconds));
     const h = Math.floor(total / 3600);
     const m = Math.floor((total % 3600) / 60);
@@ -615,7 +649,7 @@
     return `${m}:${ss}`;
   }
 
-  function getBufferedRatio(video, duration) {
+  function getBufferedRatio(video: HTMLVideoElement, duration: number): number {
     const { buffered, currentTime } = video;
     if (!buffered || buffered.length === 0 || duration <= 0) return 0;
     for (let i = buffered.length - 1; i >= 0; i -= 1) {
@@ -628,13 +662,13 @@
     return clamp01(buffered.end(buffered.length - 1) / duration);
   }
 
-  function isLiveWithoutDvr(moviePlayer) {
+  function isLiveWithoutDvr(moviePlayer: HTMLElement): boolean {
     if (!moviePlayer.classList.contains("ytp-live")) return false;
-    const badge = moviePlayer.querySelector(".ytp-live-badge");
+    const badge = moviePlayer.querySelector<HTMLButtonElement>(".ytp-live-badge");
     return Boolean(badge && badge.disabled);
   }
 
-  function syncProgressWhileAutohidden() {
+  function syncProgressWhileAutohidden(): void {
     if (!activePlayer || !currentVideo) return;
 
     const shouldManuallySync =
@@ -656,17 +690,17 @@
     const playedRatio = clamp01(currentTime / duration);
     const bufferedRatio = getBufferedRatio(currentVideo, duration);
 
-    const progressBar = activePlayer.querySelector(".ytp-progress-bar");
+    const progressBar = activePlayer.querySelector<HTMLElement>(".ytp-progress-bar");
     if (progressBar) {
       const totalBarWidth = progressBar.offsetWidth;
       if (totalBarWidth > 0) {
-        const containers = progressBar.querySelectorAll(
+        const containers = progressBar.querySelectorAll<HTMLElement>(
           ".ytp-chapters-container"
         );
         for (const container of containers) {
           const cw = container.offsetWidth;
           if (cw <= 0) continue;
-          const chapters = container.querySelectorAll(
+          const chapters = container.querySelectorAll<HTMLElement>(
             ".ytp-chapter-hover-container"
           );
           for (const ch of chapters) {
@@ -680,18 +714,18 @@
             const chPlay = clamp01((playedRatio - start) / span);
             const chLoad = clamp01((bufferedRatio - start) / span);
 
-            const playEl = ch.querySelector(".ytp-play-progress");
+            const playEl = ch.querySelector<HTMLElement>(".ytp-play-progress");
             if (playEl) {
               playEl.style.transform = `scaleX(${chPlay})`;
             }
-            const loadEl = ch.querySelector(".ytp-load-progress");
+            const loadEl = ch.querySelector<HTMLElement>(".ytp-load-progress");
             if (loadEl) {
               loadEl.style.transform = `scaleX(${chLoad})`;
             }
           }
         }
 
-        const scrubber = progressBar.querySelector(".ytp-scrubber-container");
+        const scrubber = progressBar.querySelector<HTMLElement>(".ytp-scrubber-container");
         if (scrubber) {
           scrubber.style.transform = `translateX(${playedRatio * totalBarWidth}px)`;
         }
@@ -700,7 +734,7 @@
 
     syncTimelineGradient(activePlayer, playedRatio);
 
-    const timeEl = activePlayer.querySelector(".ytp-time-current");
+    const timeEl = activePlayer.querySelector<HTMLElement>(".ytp-time-current");
     if (timeEl) {
       const formatted = formatTime(currentTime);
       if (timeEl.textContent !== formatted) {
@@ -709,14 +743,14 @@
     }
   }
 
-  function stopLoop() {
+  function stopLoop(): void {
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
   }
 
-  function tick() {
+  function tick(): void {
     rafId = 0;
     if (
       !activePlayer ||
@@ -731,7 +765,7 @@
     rafId = requestAnimationFrame(tick);
   }
 
-  function startLoop() {
+  function startLoop(): void {
     if (
       rafId ||
       !activePlayer ||
@@ -745,7 +779,7 @@
     rafId = requestAnimationFrame(tick);
   }
 
-  function handleVideoState() {
+  function handleVideoState(): void {
     syncProgressWhileAutohidden();
     if (
       activePlayer &&
@@ -760,7 +794,7 @@
     }
   }
 
-  const VIDEO_EVENTS = [
+  const VIDEO_EVENTS: readonly string[] = [
     "timeupdate",
     "progress",
     "durationchange",
@@ -773,7 +807,7 @@
     "pause",
   ];
 
-  function bindVideo(video) {
+  function bindVideo(video: HTMLVideoElement | null): void {
     if (currentVideo === video) return;
 
     if (currentVideo) {
@@ -792,7 +826,7 @@
     }
   }
 
-  function disconnectObservers() {
+  function disconnectObservers(): void {
     if (resizeObserver) {
       resizeObserver.disconnect();
       resizeObserver = null;
@@ -803,7 +837,7 @@
     }
   }
 
-  function attachPlayerObservers(moviePlayer) {
+  function attachPlayerObservers(moviePlayer: HTMLElement): void {
     disconnectObservers();
 
     resizeObserver = new ResizeObserver(scheduleSync);
@@ -833,7 +867,7 @@
     }
   }
 
-  function deactivate() {
+  function deactivate(): void {
     disconnectObservers();
     unbindProgressHover();
     bindVideo(null);
@@ -844,7 +878,7 @@
     resetGradientCache();
   }
 
-  function sync() {
+  function sync(): void {
     syncScheduled = false;
     const found = findPlayerAndHost();
 
@@ -886,7 +920,7 @@
     handleVideoState();
   }
 
-  function scheduleSync() {
+  function scheduleSync(): void {
     if (syncScheduled) return;
     syncScheduled = true;
     requestAnimationFrame(sync);
@@ -917,7 +951,7 @@
 
   globalScope.YTSuiteModules = globalScope.YTSuiteModules || {};
   globalScope.YTSuiteModules.inlineControls = {
-    apply(nextConfig) {
+    apply(nextConfig: InlineControlsConfig): void {
       config = mergeSubConfig("inlineControls", nextConfig);
       if (!config.enabled) {
         deactivate();

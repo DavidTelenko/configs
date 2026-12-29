@@ -279,9 +279,9 @@ mounts:
     source: broot/config
     target: ~/.config/broot
   chrome:
-    check: node "{source}/build.mjs" --check
-    run: node "{source}/build.mjs"
-    undo: node "{source}/build.mjs" --clean
+    check: node "{source}/build.ts" --check
+    run: node "{source}/build.ts"
+    undo: node "{source}/build.ts" --clean
   cmus: true
   ghostty: true
   git:

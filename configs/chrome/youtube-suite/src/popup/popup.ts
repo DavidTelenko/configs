@@ -13,30 +13,61 @@
     gainToDb,
   } = window.YTSuiteConfig;
 
-  const ACTION_MAP = new Map(ACTIONS.map((a) => [a.id, a]));
-  const SUB_MAP = new Map(SUB_EXTENSIONS.map((s) => [s.id, s]));
+  interface RecordingState {
+    actionId: string;
+    index: number;
+  }
 
-  const headerEl = document.getElementById("app-header");
-  const quickNavEl = document.getElementById("quick-nav");
-  const mainEl = document.getElementById("app-main");
-  const statusTextEl = document.getElementById("status-text");
-  const resetBtnEl = document.getElementById("reset-btn");
+  interface ToggleRowOptions {
+    label: string;
+    description?: string;
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+  }
 
-  let config = getDefaultConfig();
-  let activeView = null; // null = home toolbar overview, or sub-extension id
+  interface SelectOption {
+    value: string | number;
+    label: string;
+  }
+
+  interface SelectRowOptions {
+    label: string;
+    description?: string;
+    value: string | number;
+    options: readonly SelectOption[];
+    onChange: (value: string) => void;
+  }
+
+  const ACTION_MAP = new Map<string, KeybindingAction>(ACTIONS.map((a) => [a.id, a]));
+  const SUB_MAP = new Map<SubExtensionId, SubExtensionMeta>(
+    SUB_EXTENSIONS.map((s) => [s.id, s])
+  );
+
+  const headerEl = document.getElementById("app-header") as HTMLElement;
+  const quickNavEl = document.getElementById("quick-nav") as HTMLElement;
+  const mainEl = document.getElementById("app-main") as HTMLElement;
+  const statusTextEl = document.getElementById("status-text") as HTMLElement;
+  const resetBtnEl = document.getElementById("reset-btn") as HTMLButtonElement;
+
+  let config: YTSuiteConfig = getDefaultConfig();
+  let activeView: SubExtensionId | null = null;
   let keybindSearch = "";
-  let recording = null; // { actionId, index }
-  let resetConfirmTimer = null;
-  let statusTimer = null;
+  let recording: RecordingState | null = null;
+  let resetConfirmTimer: ReturnType<typeof setTimeout> | null = null;
+  let statusTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function resolveIconUrl(relPath) {
-    if (typeof chrome !== "undefined" && chrome.runtime && typeof chrome.runtime.getURL === "function") {
+  function resolveIconUrl(relPath: string): string {
+    if (
+      typeof chrome !== "undefined" &&
+      chrome.runtime &&
+      typeof chrome.runtime.getURL === "function"
+    ) {
       return chrome.runtime.getURL(relPath);
     }
     return `../${relPath}`;
   }
 
-  function defaultStatusMessage() {
+  function defaultStatusMessage(): string {
     if (!activeView) {
       return "Click a sub-extension to configure its settings";
     }
@@ -46,7 +77,7 @@
     return "Changes apply immediately to open YouTube tabs";
   }
 
-  function setStatus(message, highlight = false) {
+  function setStatus(message: string, highlight = false): void {
     statusTextEl.textContent = message;
     statusTextEl.classList.toggle("highlight", highlight);
     if (statusTimer) clearTimeout(statusTimer);
@@ -58,7 +89,7 @@
     }
   }
 
-  function clearResetConfirm() {
+  function clearResetConfirm(): void {
     if (resetConfirmTimer) {
       clearTimeout(resetConfirmTimer);
       resetConfirmTimer = null;
@@ -67,19 +98,23 @@
     resetBtnEl.textContent = activeView ? "Reset defaults" : "Reset all";
   }
 
-  function saveSubConfig(subId) {
+  function saveSubConfig(subId: SubExtensionId): void {
     if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.sync) {
       chrome.storage.sync.set({ [subId]: config[subId] });
     }
   }
 
-  function saveAllConfig() {
+  function saveAllConfig(): void {
     if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.sync) {
       chrome.storage.sync.set(config);
     }
   }
 
-  function createSwitch(checked, title, onChange) {
+  function createSwitch(
+    checked: boolean,
+    title: string,
+    onChange: (checked: boolean) => void
+  ): HTMLLabelElement {
     const label = document.createElement("label");
     label.className = "switch";
     if (title) label.title = title;
@@ -97,7 +132,7 @@
     return label;
   }
 
-  function createSection(titleText) {
+  function createSection(titleText?: string): HTMLElement {
     const section = document.createElement("section");
     section.className = "settings-section";
     if (titleText) {
@@ -109,7 +144,12 @@
     return section;
   }
 
-  function createToggleRow({ label, description, checked, onChange }) {
+  function createToggleRow({
+    label,
+    description,
+    checked,
+    onChange,
+  }: ToggleRowOptions): HTMLDivElement {
     const row = document.createElement("div");
     row.className = "setting-row";
 
@@ -133,7 +173,13 @@
     return row;
   }
 
-  function createSelectRow({ label, description, value, options, onChange }) {
+  function createSelectRow({
+    label,
+    description,
+    value,
+    options,
+    onChange,
+  }: SelectRowOptions): HTMLDivElement {
     const row = document.createElement("div");
     row.className = "setting-row";
 
@@ -170,7 +216,7 @@
     return row;
   }
 
-  function navigateTo(viewId) {
+  function navigateTo(viewId: SubExtensionId | null): void {
     recording = null;
     activeView = viewId;
     clearResetConfirm();
@@ -179,8 +225,7 @@
     mainEl.scrollTop = 0;
   }
 
-  /* ==================== HEADER & QUICK NAV ==================== */
-  function renderHeader() {
+  function renderHeader(): void {
     headerEl.innerHTML = "";
 
     if (!activeView) {
@@ -207,7 +252,7 @@
       left.appendChild(icon);
       left.appendChild(titleGroup);
 
-      const enabledCount = SUB_EXTENSIONS.filter((s) => config[s.id]?.enabled).length;
+      const enabledCount = SUB_EXTENSIONS.filter((s) => config[s.id].enabled).length;
       const pill = document.createElement("span");
       pill.className = "active-pill";
       pill.textContent = `${enabledCount}/${SUB_EXTENSIONS.length} active`;
@@ -217,8 +262,9 @@
       return;
     }
 
-    const meta = SUB_MAP.get(activeView);
-    const subCfg = config[activeView];
+    const viewId = activeView;
+    const meta = SUB_MAP.get(viewId)!;
+    const subCfg = config[viewId];
 
     const left = document.createElement("div");
     left.className = "header-left";
@@ -257,7 +303,7 @@
       `Enable or disable ${meta.name}`,
       (checked) => {
         subCfg.enabled = checked;
-        saveSubConfig(activeView);
+        saveSubConfig(viewId);
         render();
         setStatus(`${meta.name} ${checked ? "enabled" : "disabled"}`, true);
       }
@@ -267,7 +313,7 @@
     headerEl.appendChild(toggle);
   }
 
-  function renderQuickNav() {
+  function renderQuickNav(): void {
     if (!activeView) {
       quickNavEl.classList.add("hidden");
       quickNavEl.innerHTML = "";
@@ -282,7 +328,7 @@
       btn.type = "button";
       btn.className = "quick-nav-btn";
       if (meta.id === activeView) btn.classList.add("active");
-      if (!config[meta.id]?.enabled) btn.classList.add("off");
+      if (!config[meta.id].enabled) btn.classList.add("off");
       btn.title = meta.name;
       btn.setAttribute("aria-label", meta.name);
 
@@ -305,8 +351,7 @@
     }
   }
 
-  /* ==================== HOME TOOLBAR OVERVIEW ==================== */
-  function renderOverview() {
+  function renderOverview(): void {
     const list = document.createElement("div");
     list.className = "toolbar-list";
 
@@ -378,8 +423,7 @@
     mainEl.appendChild(list);
   }
 
-  /* ==================== SUB-EXTENSION: CLASSIC FONT ==================== */
-  function renderClassicFontPanel(panel) {
+  function renderClassicFontPanel(panel: HTMLElement): void {
     const cfg = config.classicFont;
 
     const typoSec = createSection("Typography");
@@ -394,7 +438,7 @@
           { value: "inter", label: "Inter" },
         ],
         onChange: (val) => {
-          cfg.fontPreset = val;
+          cfg.fontPreset = val as FontPresetId;
           saveSubConfig("classicFont");
           setStatus("Font family updated", true);
         },
@@ -430,8 +474,7 @@
     panel.appendChild(exSec);
   }
 
-  /* ==================== SUB-EXTENSION: INLINE CONTROLS ==================== */
-  function renderInlineControlsPanel(panel) {
+  function renderInlineControlsPanel(panel: HTMLElement): void {
     const cfg = config.inlineControls;
 
     const layoutSec = createSection("Player Modes");
@@ -489,8 +532,7 @@
     panel.appendChild(timelineSec);
   }
 
-  /* ==================== SUB-EXTENSION: BLOCK SHORTS & PLAYABLES ==================== */
-  function renderContentBlockerPanel(panel) {
+  function renderContentBlockerPanel(panel: HTMLElement): void {
     const cfg = config.contentBlocker;
 
     const shortsSec = createSection("YouTube Shorts");
@@ -516,7 +558,7 @@
           { value: "watch", label: "Open in normal player" },
         ],
         onChange: (val) => {
-          cfg.shortsRedirect = val;
+          cfg.shortsRedirect = val === "watch" ? "watch" : "home";
           saveSubConfig("contentBlocker");
           setStatus("Shorts URL redirect updated", true);
         },
@@ -540,8 +582,7 @@
     panel.appendChild(playablesSec);
   }
 
-  /* ==================== SUB-EXTENSION: LOGARITHMIC VOLUME ==================== */
-  function buildCurveSvg(dynamicRangeDb) {
+  function buildCurveSvg(dynamicRangeDb: number): SVGSVGElement {
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("viewBox", "0 0 320 92");
@@ -554,7 +595,6 @@
     const w = 320 - padL - padR;
     const h = 92 - padT - padB;
 
-    // Subtle grid lines
     for (const frac of [0.25, 0.5, 0.75, 1]) {
       const y = padT + h * (1 - frac);
       const line = document.createElementNS(svgNS, "line");
@@ -567,7 +607,6 @@
       svg.appendChild(line);
     }
 
-    // Linear reference diagonal
     const linear = document.createElementNS(svgNS, "line");
     linear.setAttribute("x1", String(padL));
     linear.setAttribute("y1", String(padT + h));
@@ -578,8 +617,7 @@
     linear.setAttribute("stroke-dasharray", "4 4");
     svg.appendChild(linear);
 
-    // Exponential/logarithmic curve path
-    const points = [];
+    const points: string[] = [];
     const steps = 40;
     for (let i = 0; i <= steps; i += 1) {
       const t = i / steps;
@@ -589,15 +627,14 @@
       points.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`);
     }
 
-    const path = document.createElementNS(svgNS, "path");
-    path.setAttribute("d", points.join(" "));
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "#ff4e45");
-    path.setAttribute("stroke-width", "2.4");
-    path.setAttribute("stroke-linecap", "round");
-    svg.appendChild(path);
+    const pathEl = document.createElementNS(svgNS, "path");
+    pathEl.setAttribute("d", points.join(" "));
+    pathEl.setAttribute("fill", "none");
+    pathEl.setAttribute("stroke", "#ff4e45");
+    pathEl.setAttribute("stroke-width", "2.4");
+    pathEl.setAttribute("stroke-linecap", "round");
+    svg.appendChild(pathEl);
 
-    // Sample dots at 25%, 50%, 75%
     for (const sample of [0.25, 0.5, 0.75]) {
       const g = linearToLogGain(sample, dynamicRangeDb);
       const dot = document.createElementNS(svgNS, "circle");
@@ -613,7 +650,7 @@
     return svg;
   }
 
-  function renderLogarithmicVolumePanel(panel) {
+  function renderLogarithmicVolumePanel(panel: HTMLElement): void {
     const cfg = config.logarithmicVolume;
 
     const curveSec = createSection("Response Curve");
@@ -681,23 +718,22 @@
     panel.appendChild(previewSec);
   }
 
-  /* ==================== SUB-EXTENSION: CUSTOM KEYBINDINGS ==================== */
-  function startRecording(actionId, index) {
+  function startRecording(actionId: string, index: number): void {
     recording = { actionId, index };
     setStatus("Press any key combination (Esc to cancel)...");
     render();
   }
 
-  function stopRecording() {
+  function stopRecording(): void {
     if (!recording) return;
     recording = null;
     setStatus(defaultStatusMessage());
     render();
   }
 
-  function assignKey(actionId, index, key) {
+  function assignKey(actionId: string, index: number, key: string): void {
     const bindings = config.keybindings.bindings;
-    let movedFrom = null;
+    let movedFrom: string | null = null;
 
     for (const [otherId, keys] of Object.entries(bindings)) {
       if (otherId === actionId) continue;
@@ -733,7 +769,7 @@
     }
   }
 
-  function removeKey(actionId, index) {
+  function removeKey(actionId: string, index: number): void {
     const bindings = config.keybindings.bindings;
     const current = [...(bindings[actionId] || [])];
     current.splice(index, 1);
@@ -743,65 +779,7 @@
     setStatus("Key removed", true);
   }
 
-  function renderKeybindingsPanel(panel) {
-    const cfg = config.keybindings;
-
-    const optsSec = createSection("Behavior");
-    optsSec.appendChild(
-      createSelectRow({
-        label: "Volume step",
-        description: "Increment per volume key press (integrates with Logarithmic Volume)",
-        value: cfg.volumeStep,
-        options: [
-          { value: 1, label: "1%" },
-          { value: 2, label: "2%" },
-          { value: 5, label: "5%" },
-          { value: 10, label: "10%" },
-        ],
-        onChange: (val) => {
-          cfg.volumeStep = Number(val) || 5;
-          saveSubConfig("keybindings");
-          setStatus(`Volume step set to ${cfg.volumeStep}%`, true);
-        },
-      })
-    );
-    optsSec.appendChild(
-      createToggleRow({
-        label: "On-screen indicator (OSD)",
-        description: "Show floating feedback when triggering shortcuts",
-        checked: cfg.showOsd,
-        onChange: (checked) => {
-          cfg.showOsd = checked;
-          saveSubConfig("keybindings");
-          setStatus(
-            checked ? "On-screen indicator on" : "On-screen indicator off",
-            true
-          );
-        },
-      })
-    );
-    panel.appendChild(optsSec);
-
-    const searchWrap = createSection("Shortcuts");
-    const searchInput = document.createElement("input");
-    searchInput.type = "search";
-    searchInput.className = "search-input";
-    searchInput.placeholder = "Filter actions (e.g. volume, speed, seek)...";
-    searchInput.autocomplete = "off";
-    searchInput.value = keybindSearch;
-    searchInput.addEventListener("input", () => {
-      keybindSearch = searchInput.value;
-      renderKeybindingsList(listHost);
-    });
-    searchWrap.appendChild(searchInput);
-
-    const listHost = document.createElement("div");
-    renderKeybindingsList(listHost);
-    searchWrap.appendChild(listHost);
-    panel.appendChild(searchWrap);
-  }
-
-  function renderKeybindingsList(host) {
+  function renderKeybindingsList(host: HTMLElement): void {
     host.innerHTML = "";
     const bindings = config.keybindings.bindings;
     const query = keybindSearch.trim().toLowerCase();
@@ -914,8 +892,66 @@
     }
   }
 
-  /* ==================== MAIN RENDER ==================== */
-  function render() {
+  function renderKeybindingsPanel(panel: HTMLElement): void {
+    const cfg = config.keybindings;
+
+    const optsSec = createSection("Behavior");
+    optsSec.appendChild(
+      createSelectRow({
+        label: "Volume step",
+        description: "Increment per volume key press (integrates with Logarithmic Volume)",
+        value: cfg.volumeStep,
+        options: [
+          { value: 1, label: "1%" },
+          { value: 2, label: "2%" },
+          { value: 5, label: "5%" },
+          { value: 10, label: "10%" },
+        ],
+        onChange: (val) => {
+          cfg.volumeStep = Number(val) || 5;
+          saveSubConfig("keybindings");
+          setStatus(`Volume step set to ${cfg.volumeStep}%`, true);
+        },
+      })
+    );
+    optsSec.appendChild(
+      createToggleRow({
+        label: "On-screen indicator (OSD)",
+        description: "Show floating feedback when triggering shortcuts",
+        checked: cfg.showOsd,
+        onChange: (checked) => {
+          cfg.showOsd = checked;
+          saveSubConfig("keybindings");
+          setStatus(
+            checked ? "On-screen indicator on" : "On-screen indicator off",
+            true
+          );
+        },
+      })
+    );
+    panel.appendChild(optsSec);
+
+    const searchWrap = createSection("Shortcuts");
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "search-input";
+    searchInput.placeholder = "Filter actions (e.g. volume, speed, seek)...";
+    searchInput.autocomplete = "off";
+    searchInput.value = keybindSearch;
+
+    const listHost = document.createElement("div");
+    searchInput.addEventListener("input", () => {
+      keybindSearch = searchInput.value;
+      renderKeybindingsList(listHost);
+    });
+
+    searchWrap.appendChild(searchInput);
+    renderKeybindingsList(listHost);
+    searchWrap.appendChild(listHost);
+    panel.appendChild(searchWrap);
+  }
+
+  function render(): void {
     renderHeader();
     renderQuickNav();
 
@@ -929,7 +965,7 @@
 
     const panel = document.createElement("div");
     panel.className = "settings-panel";
-    if (!config[activeView]?.enabled) {
+    if (!config[activeView].enabled) {
       panel.classList.add("disabled");
     }
 
@@ -949,18 +985,15 @@
       case "logarithmicVolume":
         renderLogarithmicVolumePanel(panel);
         break;
-      default:
-        break;
     }
 
     mainEl.appendChild(panel);
     mainEl.scrollTop = prevScroll;
   }
 
-  /* ==================== GLOBAL KEYBOARD & RESET ==================== */
   window.addEventListener(
     "keydown",
-    (event) => {
+    (event: KeyboardEvent) => {
       if (recording) {
         event.preventDefault();
         event.stopPropagation();
@@ -1002,9 +1035,26 @@
     recording = null;
 
     if (activeView) {
-      config[activeView] = getDefaultSubConfig(activeView);
-      saveSubConfig(activeView);
-      const name = SUB_MAP.get(activeView)?.name || activeView;
+      const viewId = activeView;
+      switch (viewId) {
+        case "classicFont":
+          config.classicFont = getDefaultSubConfig("classicFont");
+          break;
+        case "inlineControls":
+          config.inlineControls = getDefaultSubConfig("inlineControls");
+          break;
+        case "keybindings":
+          config.keybindings = getDefaultSubConfig("keybindings");
+          break;
+        case "contentBlocker":
+          config.contentBlocker = getDefaultSubConfig("contentBlocker");
+          break;
+        case "logarithmicVolume":
+          config.logarithmicVolume = getDefaultSubConfig("logarithmicVolume");
+          break;
+      }
+      saveSubConfig(viewId);
+      const name = SUB_MAP.get(viewId)?.name || viewId;
       render();
       setStatus(`Reset ${name} to defaults`, true);
     } else {
@@ -1016,7 +1066,7 @@
   });
 
   if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.sync) {
-    chrome.storage.sync.get(STORAGE_KEYS, (data) => {
+    chrome.storage.sync.get([...STORAGE_KEYS], (data) => {
       config = mergeConfig(data);
       setStatus(defaultStatusMessage());
       render();

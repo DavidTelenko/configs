@@ -297,9 +297,9 @@ mounts:
   alacritty: true
   broot: ~/AppData/Roaming/dystroy/broot
   chrome:
-    check: node '{source}\build.mjs' --check; exit $LASTEXITCODE
-    run: node '{source}\build.mjs'; exit $LASTEXITCODE
-    undo: node '{source}\build.mjs' --clean; exit $LASTEXITCODE
+    check: node '{source}\build.ts' --check; exit $LASTEXITCODE
+    run: node '{source}\build.ts'; exit $LASTEXITCODE
+    undo: node '{source}\build.ts' --clean; exit $LASTEXITCODE
   git:
     check: |
       if ((git config --global --get-all include.path) -notcontains '{source}/.gitconfig') {

@@ -9,16 +9,35 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { findChrome } from "./chrome.mjs";
+import { findChrome } from "./chrome.ts";
 
 const SELF_PATH = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(SELF_PATH), "..");
 export const BUILD_DIR = path.join(ROOT, ".build");
 export const LINUX_EXT_DIR = "/opt/google/chrome/extensions";
 
-const IGNORED_NAMES = new Set(["build.mjs", "build.py", "__pycache__"]);
+const IGNORED_NAMES = new Set(["src", "tsconfig.json", "build.ts", "build.mjs"]);
 
-function isFile(filePath) {
+export interface PackedExtension {
+  extId: string;
+  version: string;
+  crxPath: string;
+}
+
+export interface InstallOptions {
+  prune?: boolean;
+}
+
+interface ExternalExtensionDescriptor {
+  external_crx?: unknown;
+  external_version?: unknown;
+}
+
+interface ExtensionManifest {
+  version: string;
+}
+
+function isFile(filePath: string): boolean {
   try {
     return fs.statSync(filePath).isFile();
   } catch {
@@ -26,7 +45,7 @@ function isFile(filePath) {
   }
 }
 
-function isDir(dirPath) {
+function isDir(dirPath: string): boolean {
   try {
     return fs.statSync(dirPath).isDirectory();
   } catch {
@@ -34,7 +53,7 @@ function isDir(dirPath) {
   }
 }
 
-export function extensionIdFromPem(pemPath) {
+export function extensionIdFromPem(pemPath: string): string {
   const pem = fs.readFileSync(pemPath, "utf8");
   const spki = crypto.createPublicKey(pem).export({ type: "spki", format: "der" });
   const digest = crypto.createHash("sha256").update(spki).digest().subarray(0, 16);
@@ -45,8 +64,8 @@ export function extensionIdFromPem(pemPath) {
   return id;
 }
 
-function walkFiles(dir) {
-  const out = [];
+function walkFiles(dir: string): string[] {
+  const out: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -58,7 +77,7 @@ function walkFiles(dir) {
   return out;
 }
 
-function sourceMtimeMs(extDir) {
+function sourceMtimeMs(extDir: string): number {
   let latest = fs.statSync(SELF_PATH).mtimeMs;
   for (const file of walkFiles(extDir)) {
     if (path.extname(file) !== ".png") {
@@ -69,7 +88,7 @@ function sourceMtimeMs(extDir) {
   return latest;
 }
 
-function runPrivileged(cmd) {
+function runPrivileged(cmd: string[]): void {
   const isRoot = typeof process.geteuid === "function" && process.geteuid() === 0;
   const [bin, ...args] = isRoot ? cmd : ["sudo", ...cmd];
   const res = spawnSync(bin, args, { stdio: "inherit" });
@@ -78,7 +97,7 @@ function runPrivileged(cmd) {
   }
 }
 
-export function packExtension(chromeBin, extDir) {
+export function packExtension(chromeBin: string, extDir: string): PackedExtension {
   fs.mkdirSync(BUILD_DIR, { recursive: true });
   const name = path.basename(extDir);
   const pemPath = path.join(BUILD_DIR, `${name}.pem`);
@@ -118,23 +137,25 @@ export function packExtension(chromeBin, extDir) {
   }
 
   const extId = extensionIdFromPem(pemPath);
-  const manifest = JSON.parse(fs.readFileSync(path.join(extDir, "manifest.json"), "utf8"));
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(extDir, "manifest.json"), "utf8")
+  ) as ExtensionManifest;
   return { extId, version: manifest.version, crxPath };
 }
 
-function findStaleInstalled(expected, pruneAll = false) {
+function findStaleInstalled(expected: Map<string, string>, pruneAll = false): string[] {
   if (!isDir(LINUX_EXT_DIR)) return [];
 
-  const stale = [];
+  const stale: string[] = [];
   const targetCrxs = new Set(expected.values());
   const entries = fs.readdirSync(LINUX_EXT_DIR).sort();
 
   for (const name of entries) {
     if (!name.endsWith(".json")) continue;
     const jsonFile = path.join(LINUX_EXT_DIR, name);
-    let desc;
+    let desc: ExternalExtensionDescriptor;
     try {
-      desc = JSON.parse(fs.readFileSync(jsonFile, "utf8"));
+      desc = JSON.parse(fs.readFileSync(jsonFile, "utf8")) as ExternalExtensionDescriptor;
     } catch {
       continue;
     }
@@ -163,10 +184,10 @@ function findStaleInstalled(expected, pruneAll = false) {
   return stale;
 }
 
-function findStaleBuildArtifacts(extDirs) {
+function findStaleBuildArtifacts(extDirs: string[]): string[] {
   if (!isDir(BUILD_DIR)) return [];
   const validNames = new Set(extDirs.map((ext) => path.basename(ext)));
-  const stale = [];
+  const stale: string[] = [];
 
   for (const name of fs.readdirSync(BUILD_DIR)) {
     const full = path.join(BUILD_DIR, name);
@@ -179,16 +200,16 @@ function findStaleBuildArtifacts(extDirs) {
   return stale;
 }
 
-function pruneBuildDir(extDirs) {
+function pruneBuildDir(extDirs: string[]): void {
   for (const artifact of findStaleBuildArtifacts(extDirs)) {
     fs.rmSync(artifact, { force: true });
   }
 }
 
-function installLinux(chromeBin, extDirs, prune) {
+function installLinux(chromeBin: string, extDirs: string[], prune: boolean): void {
   runPrivileged(["mkdir", "-p", LINUX_EXT_DIR]);
 
-  const expected = new Map();
+  const expected = new Map<string, string>();
   for (const extDir of extDirs) {
     const name = path.basename(extDir);
     const { extId, version, crxPath } = packExtension(chromeBin, extDir);
@@ -226,7 +247,7 @@ function installLinux(chromeBin, extDirs, prune) {
   }
 }
 
-function installManual(chromeBin, extDirs, prune) {
+function installManual(chromeBin: string, extDirs: string[], prune: boolean): void {
   for (const extDir of extDirs) {
     const name = path.basename(extDir);
     const { extId, version, crxPath } = packExtension(chromeBin, extDir);
@@ -246,7 +267,11 @@ function installManual(chromeBin, extDirs, prune) {
   }
 }
 
-export function installExtensions(extDirs, { prune = true } = {}) {
+export function installExtensions(
+  extDirs: string[],
+  options: InstallOptions = {}
+): void {
+  const { prune = true } = options;
   const chromeBin = findChrome();
   if (!chromeBin) {
     console.error("error: Chrome/Chromium binary not found; cannot pack extensions.");
@@ -260,7 +285,11 @@ export function installExtensions(extDirs, { prune = true } = {}) {
   }
 }
 
-export function checkInstalled(extDirs, { prune = true } = {}) {
+export function checkInstalled(
+  extDirs: string[],
+  options: InstallOptions = {}
+): boolean {
+  const { prune = true } = options;
   if (process.platform !== "linux") {
     for (const extDir of extDirs) {
       const name = path.basename(extDir);
@@ -273,7 +302,7 @@ export function checkInstalled(extDirs, { prune = true } = {}) {
     return true;
   }
 
-  const expected = new Map();
+  const expected = new Map<string, string>();
   for (const extDir of extDirs) {
     const name = path.basename(extDir);
     const pemPath = path.join(BUILD_DIR, `${name}.pem`);
@@ -285,11 +314,15 @@ export function checkInstalled(extDirs, { prune = true } = {}) {
     if (!isFile(destJson)) return false;
     if (fs.statSync(destCrx).mtimeMs < sourceMtimeMs(extDir)) return false;
 
-    let manifest;
-    let desc;
+    let manifest: ExtensionManifest;
+    let desc: ExternalExtensionDescriptor;
     try {
-      manifest = JSON.parse(fs.readFileSync(path.join(extDir, "manifest.json"), "utf8"));
-      desc = JSON.parse(fs.readFileSync(destJson, "utf8"));
+      manifest = JSON.parse(
+        fs.readFileSync(path.join(extDir, "manifest.json"), "utf8")
+      ) as ExtensionManifest;
+      desc = JSON.parse(
+        fs.readFileSync(destJson, "utf8")
+      ) as ExternalExtensionDescriptor;
     } catch {
       return false;
     }
@@ -305,7 +338,11 @@ export function checkInstalled(extDirs, { prune = true } = {}) {
   return true;
 }
 
-export function uninstallExtensions(extDirs, { prune = true } = {}) {
+export function uninstallExtensions(
+  extDirs: string[],
+  options: InstallOptions = {}
+): void {
+  const { prune = true } = options;
   if (process.platform !== "linux") {
     if (!isDir(BUILD_DIR)) return;
     const targets = prune
@@ -331,7 +368,7 @@ export function uninstallExtensions(extDirs, { prune = true } = {}) {
 
   if (!isDir(LINUX_EXT_DIR)) return;
 
-  let targets = [];
+  let targets: string[] = [];
   if (prune) {
     targets = findStaleInstalled(new Map(), true);
   } else {
@@ -342,8 +379,12 @@ export function uninstallExtensions(extDirs, { prune = true } = {}) {
       if (!name.endsWith(".json")) continue;
       const jsonFile = path.join(LINUX_EXT_DIR, name);
       try {
-        const desc = JSON.parse(fs.readFileSync(jsonFile, "utf8"));
-        if (crxTargets.has(desc.external_crx)) targets.push(jsonFile);
+        const desc = JSON.parse(
+          fs.readFileSync(jsonFile, "utf8")
+        ) as ExternalExtensionDescriptor;
+        if (typeof desc.external_crx === "string" && crxTargets.has(desc.external_crx)) {
+          targets.push(jsonFile);
+        }
       } catch {
         continue;
       }
@@ -361,7 +402,7 @@ export function uninstallExtensions(extDirs, { prune = true } = {}) {
   }
 }
 
-export function cleanBuildDir() {
+export function cleanBuildDir(): void {
   if (isDir(BUILD_DIR)) {
     fs.rmSync(BUILD_DIR, { recursive: true, force: true });
   }

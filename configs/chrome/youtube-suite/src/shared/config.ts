@@ -1,5 +1,5 @@
-((globalScope) => {
-  const STORAGE_KEYS = [
+((globalScope: typeof globalThis) => {
+  const STORAGE_KEYS: readonly SubExtensionId[] = [
     "classicFont",
     "inlineControls",
     "keybindings",
@@ -9,7 +9,7 @@
 
   const LOCAL_CACHE_KEY = "__yt_suite_config_cache_v1";
 
-  const SUB_EXTENSIONS = [
+  const SUB_EXTENSIONS: readonly SubExtensionMeta[] = [
     {
       id: "classicFont",
       name: "Classic Roboto Font",
@@ -47,13 +47,13 @@
     },
   ];
 
-  const FONT_PRESETS = {
+  const FONT_PRESETS: Record<FontPresetId, string> = {
     roboto: '"Roboto", "Arial", sans-serif',
     system: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     inter: '"Inter", "Roboto", "Arial", sans-serif',
   };
 
-  const CATEGORIES = [
+  const CATEGORIES: readonly KeybindingCategory[] = [
     { id: "volume", label: "Volume" },
     { id: "playback", label: "Playback" },
     { id: "seeking", label: "Seeking & Navigation" },
@@ -62,7 +62,7 @@
     { id: "general", label: "General" },
   ];
 
-  const ACTIONS = [
+  const ACTIONS: readonly KeybindingAction[] = [
     // Volume
     { id: "volumeUp", category: "volume", label: "Volume up", defaults: ["ArrowUp"] },
     { id: "volumeDown", category: "volume", label: "Volume down", defaults: ["ArrowDown"] },
@@ -113,7 +113,7 @@
     { id: "focusSearch", category: "general", label: "Focus search box", defaults: ["/"], globalPage: true },
   ];
 
-  const MODIFIER_KEYS = new Set([
+  const MODIFIER_KEYS = new Set<string>([
     "Control",
     "Shift",
     "Alt",
@@ -124,15 +124,19 @@
     "ScrollLock",
   ]);
 
-  function getDefaultBindings() {
-    const bindings = {};
+  function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null;
+  }
+
+  function getDefaultBindings(): Record<string, string[]> {
+    const bindings: Record<string, string[]> = {};
     for (const action of ACTIONS) {
       bindings[action.id] = [...action.defaults];
     }
     return bindings;
   }
 
-  function getDefaultSubConfig(id) {
+  function getDefaultSubConfig<K extends SubExtensionId>(id: K): SubConfigMap[K] {
     switch (id) {
       case "classicFont":
         return {
@@ -140,7 +144,7 @@
           fontPreset: "roboto",
           excludeCaptions: true,
           excludeCode: true,
-        };
+        } as SubConfigMap[K];
       case "inlineControls":
         return {
           enabled: true,
@@ -148,50 +152,51 @@
           enableTheaterView: true,
           hideIdleScrubber: true,
           continuousGradient: true,
-        };
+        } as SubConfigMap[K];
       case "keybindings":
         return {
           enabled: true,
           volumeStep: 5,
           showOsd: true,
           bindings: getDefaultBindings(),
-        };
+        } as SubConfigMap[K];
       case "contentBlocker":
         return {
           enabled: true,
           blockShorts: true,
           shortsRedirect: "home",
           blockPlayables: true,
-        };
+        } as SubConfigMap[K];
       case "logarithmicVolume":
         return {
           enabled: true,
           dynamicRangeDb: 40,
           preserveNormalization: true,
-        };
-      default:
-        return {};
+        } as SubConfigMap[K];
     }
   }
 
-  function getDefaultConfig() {
-    const config = {};
-    for (const key of STORAGE_KEYS) {
-      config[key] = getDefaultSubConfig(key);
-    }
-    return config;
+  function getDefaultConfig(): YTSuiteConfig {
+    return {
+      classicFont: getDefaultSubConfig("classicFont"),
+      inlineControls: getDefaultSubConfig("inlineControls"),
+      keybindings: getDefaultSubConfig("keybindings"),
+      contentBlocker: getDefaultSubConfig("contentBlocker"),
+      logarithmicVolume: getDefaultSubConfig("logarithmicVolume"),
+    };
   }
 
-  function mergeBindings(saved) {
+  function mergeBindings(saved: unknown): Record<string, string[]> {
     const defaults = getDefaultBindings();
-    if (!saved || typeof saved !== "object") {
+    if (!isRecord(saved)) {
       return defaults;
     }
-    const merged = {};
+    const merged: Record<string, string[]> = {};
     for (const action of ACTIONS) {
-      if (Array.isArray(saved[action.id])) {
-        merged[action.id] = saved[action.id].filter(
-          (k) => typeof k === "string" && k.length > 0
+      const entry = saved[action.id];
+      if (Array.isArray(entry)) {
+        merged[action.id] = entry.filter(
+          (k): k is string => typeof k === "string" && k.length > 0
         );
       } else {
         merged[action.id] = defaults[action.id];
@@ -200,65 +205,106 @@
     return merged;
   }
 
-  function mergeSubConfig(id, saved) {
-    const defaults = getDefaultSubConfig(id);
-    if (!saved || typeof saved !== "object") {
-      return defaults;
+  function mergeSubConfig<K extends SubExtensionId>(id: K, saved: unknown): SubConfigMap[K] {
+    if (!isRecord(saved)) {
+      return getDefaultSubConfig(id);
     }
-    const merged = { ...defaults, ...saved };
 
-    if (id === "classicFont") {
-      if (!Object.prototype.hasOwnProperty.call(FONT_PRESETS, merged.fontPreset)) {
-        merged.fontPreset = defaults.fontPreset;
+    switch (id) {
+      case "classicFont": {
+        const d = getDefaultSubConfig("classicFont");
+        const preset =
+          typeof saved.fontPreset === "string" &&
+          Object.prototype.hasOwnProperty.call(FONT_PRESETS, saved.fontPreset)
+            ? (saved.fontPreset as FontPresetId)
+            : d.fontPreset;
+        return {
+          enabled: saved.enabled !== undefined ? Boolean(saved.enabled) : d.enabled,
+          fontPreset: preset,
+          excludeCaptions:
+            saved.excludeCaptions !== undefined
+              ? Boolean(saved.excludeCaptions)
+              : d.excludeCaptions,
+          excludeCode:
+            saved.excludeCode !== undefined ? Boolean(saved.excludeCode) : d.excludeCode,
+        } as SubConfigMap[K];
       }
-      merged.enabled = Boolean(merged.enabled);
-      merged.excludeCaptions = Boolean(merged.excludeCaptions);
-      merged.excludeCode = Boolean(merged.excludeCode);
-    } else if (id === "inlineControls") {
-      merged.enabled = Boolean(merged.enabled);
-      merged.enableDefaultView = Boolean(merged.enableDefaultView);
-      merged.enableTheaterView = Boolean(merged.enableTheaterView);
-      merged.hideIdleScrubber = Boolean(merged.hideIdleScrubber);
-      merged.continuousGradient = Boolean(merged.continuousGradient);
-    } else if (id === "keybindings") {
-      merged.enabled = Boolean(merged.enabled);
-      const step = Number(merged.volumeStep);
-      merged.volumeStep =
-        Number.isFinite(step) && step >= 1 && step <= 25 ? Math.round(step) : defaults.volumeStep;
-      merged.showOsd = Boolean(merged.showOsd);
-      merged.bindings = mergeBindings(saved.bindings);
-    } else if (id === "contentBlocker") {
-      merged.enabled = Boolean(merged.enabled);
-      merged.blockShorts = Boolean(merged.blockShorts);
-      merged.shortsRedirect =
-        merged.shortsRedirect === "watch" ? "watch" : "home";
-      merged.blockPlayables = Boolean(merged.blockPlayables);
-    } else if (id === "logarithmicVolume") {
-      merged.enabled = Boolean(merged.enabled);
-      const db = Number(merged.dynamicRangeDb);
-      merged.dynamicRangeDb =
-        Number.isFinite(db) && db >= 10 && db <= 80 ? db : defaults.dynamicRangeDb;
-      merged.preserveNormalization = Boolean(merged.preserveNormalization);
+      case "inlineControls": {
+        const d = getDefaultSubConfig("inlineControls");
+        return {
+          enabled: saved.enabled !== undefined ? Boolean(saved.enabled) : d.enabled,
+          enableDefaultView:
+            saved.enableDefaultView !== undefined
+              ? Boolean(saved.enableDefaultView)
+              : d.enableDefaultView,
+          enableTheaterView:
+            saved.enableTheaterView !== undefined
+              ? Boolean(saved.enableTheaterView)
+              : d.enableTheaterView,
+          hideIdleScrubber:
+            saved.hideIdleScrubber !== undefined
+              ? Boolean(saved.hideIdleScrubber)
+              : d.hideIdleScrubber,
+          continuousGradient:
+            saved.continuousGradient !== undefined
+              ? Boolean(saved.continuousGradient)
+              : d.continuousGradient,
+        } as SubConfigMap[K];
+      }
+      case "keybindings": {
+        const d = getDefaultSubConfig("keybindings");
+        const step = Number(saved.volumeStep);
+        return {
+          enabled: saved.enabled !== undefined ? Boolean(saved.enabled) : d.enabled,
+          volumeStep:
+            Number.isFinite(step) && step >= 1 && step <= 25 ? Math.round(step) : d.volumeStep,
+          showOsd: saved.showOsd !== undefined ? Boolean(saved.showOsd) : d.showOsd,
+          bindings: mergeBindings(saved.bindings),
+        } as SubConfigMap[K];
+      }
+      case "contentBlocker": {
+        const d = getDefaultSubConfig("contentBlocker");
+        return {
+          enabled: saved.enabled !== undefined ? Boolean(saved.enabled) : d.enabled,
+          blockShorts:
+            saved.blockShorts !== undefined ? Boolean(saved.blockShorts) : d.blockShorts,
+          shortsRedirect: saved.shortsRedirect === "watch" ? "watch" : "home",
+          blockPlayables:
+            saved.blockPlayables !== undefined ? Boolean(saved.blockPlayables) : d.blockPlayables,
+        } as SubConfigMap[K];
+      }
+      case "logarithmicVolume": {
+        const d = getDefaultSubConfig("logarithmicVolume");
+        const db = Number(saved.dynamicRangeDb);
+        return {
+          enabled: saved.enabled !== undefined ? Boolean(saved.enabled) : d.enabled,
+          dynamicRangeDb: Number.isFinite(db) && db >= 10 && db <= 80 ? db : d.dynamicRangeDb,
+          preserveNormalization:
+            saved.preserveNormalization !== undefined
+              ? Boolean(saved.preserveNormalization)
+              : d.preserveNormalization,
+        } as SubConfigMap[K];
+      }
     }
-
-    return merged;
   }
 
-  function mergeConfig(saved) {
-    const src = saved && typeof saved === "object" ? saved : {};
-    const config = {};
-    for (const key of STORAGE_KEYS) {
-      config[key] = mergeSubConfig(key, src[key]);
-    }
-    return config;
+  function mergeConfig(saved: unknown): YTSuiteConfig {
+    const src = isRecord(saved) ? saved : {};
+    return {
+      classicFont: mergeSubConfig("classicFont", src.classicFont),
+      inlineControls: mergeSubConfig("inlineControls", src.inlineControls),
+      keybindings: mergeSubConfig("keybindings", src.keybindings),
+      contentBlocker: mergeSubConfig("contentBlocker", src.contentBlocker),
+      logarithmicVolume: mergeSubConfig("logarithmicVolume", src.logarithmicVolume),
+    };
   }
 
-  function serializeKeyEvent(event) {
+  function serializeKeyEvent(event: KeyEventLike | null | undefined): string | null {
     if (!event || !event.key || MODIFIER_KEYS.has(event.key)) {
       return null;
     }
 
-    const parts = [];
+    const parts: string[] = [];
     if (event.ctrlKey) parts.push("Ctrl");
     if (event.altKey) parts.push("Alt");
     if (event.metaKey) parts.push("Meta");
@@ -288,7 +334,7 @@
     return parts.join("+");
   }
 
-  function formatBinding(binding) {
+  function formatBinding(binding: string): string {
     return binding
       .replace("ArrowUp", "↑")
       .replace("ArrowDown", "↓")
@@ -301,7 +347,7 @@
    * using a zero-anchored exponential curve spanning dynamicRangeDb decibels:
    *   g(x) = (10^((D / 20) * x) - 1) / (10^(D / 20) - 1)
    */
-  function linearToLogGain(x, dynamicRangeDb = 40) {
+  function linearToLogGain(x: number, dynamicRangeDb = 40): number {
     if (!Number.isFinite(x) || x <= 0) return 0;
     if (x >= 1) return 1;
     const db = Number.isFinite(dynamicRangeDb) && dynamicRangeDb > 0 ? dynamicRangeDb : 40;
@@ -309,7 +355,7 @@
     return (Math.pow(base, x) - 1) / (base - 1);
   }
 
-  function logGainToLinear(gain, dynamicRangeDb = 40) {
+  function logGainToLinear(gain: number, dynamicRangeDb = 40): number {
     if (!Number.isFinite(gain) || gain <= 0) return 0;
     if (gain >= 1) return 1;
     const db = Number.isFinite(dynamicRangeDb) && dynamicRangeDb > 0 ? dynamicRangeDb : 40;
@@ -317,7 +363,7 @@
     return Math.log(1 + gain * (base - 1)) / Math.log(base);
   }
 
-  function gainToDb(gain) {
+  function gainToDb(gain: number): number {
     if (!Number.isFinite(gain) || gain <= 0) return -Infinity;
     return 20 * Math.log10(gain);
   }
@@ -326,7 +372,11 @@
    * Determines if a YouTube URL should be redirected by the Content Blocker.
    * Returns a target path string (e.g. "/" or "/watch?v=...") or null if allowed.
    */
-  function resolveBlockedUrl(pathname, search, blockerConfig) {
+  function resolveBlockedUrl(
+    pathname: string,
+    search: string,
+    blockerConfig: ContentBlockerConfig | null | undefined
+  ): string | null {
     if (!blockerConfig || !blockerConfig.enabled || typeof pathname !== "string") {
       return null;
     }
@@ -355,7 +405,7 @@
     return null;
   }
 
-  const api = {
+  const api: YTSuiteConfigApi = {
     STORAGE_KEYS,
     LOCAL_CACHE_KEY,
     SUB_EXTENSIONS,
@@ -376,10 +426,5 @@
     resolveBlockedUrl,
   };
 
-  if (globalScope) {
-    globalScope.YTSuiteConfig = api;
-  }
-  if (typeof module !== "undefined" && module.exports) {
-    module.exports = api;
-  }
+  globalScope.YTSuiteConfig = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -28,8 +28,8 @@
         "https://www.youtube-nocookie.com/*"
       ],
       "js": [
-        "main/logarithmic_volume.js",
-        "main/player_bridge.js"
+        "dist/main/logarithmic_volume.js",
+        "dist/main/player_bridge.js"
       ],
       "run_at": "document_start",
       "world": "MAIN"
@@ -45,12 +45,12 @@
         "styles/inline_controls.css"
       ],
       "js": [
-        "shared/config.js",
-        "modules/classic_font.js",
-        "modules/content_blocker.js",
-        "modules/keybindings.js",
-        "modules/inline_controls.js",
-        "content_main.js"
+        "dist/shared/config.js",
+        "dist/modules/classic_font.js",
+        "dist/modules/content_blocker.js",
+        "dist/modules/keybindings.js",
+        "dist/modules/inline_controls.js",
+        "dist/content_main.js"
       ],
       "run_at": "document_start"
     }

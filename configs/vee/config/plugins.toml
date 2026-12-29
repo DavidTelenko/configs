@@ -50,7 +50,7 @@ diff_removed_symbol = " "
 section_a = ["mode"]
 section_b = ["diagnostics"]
 section_c = ["filename"]
-section_x = ["lsp_status"]
+section_x = ["lsp_status", "count"]
 section_y = ["diff"]
 section_z = ["location"]
 

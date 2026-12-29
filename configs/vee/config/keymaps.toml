@@ -17,6 +17,9 @@ C-S-w = "quit"
 "<leader>q" = "quickfix_toggle"
 "<leader>Qs" = "quickfix_export"
 "<leader>Ql" = "quickfix_import"
+"<leader>Qa" = "quickfix_add"
+"<leader>Qr" = "quickfix_remove"
+"<leader>Qb" = "quickfix_open_linked"
 "<leader>z" = "toggle_zen_mode"
 "<leader>e" = "diagnostic_float"
 "<leader><CR>" = "window_only"
@@ -139,7 +142,13 @@ rI = ":git restack"
 
 [keys.quickfix]
 "<CR>" = "quickfix_select"
+"g<CR>" = "quickfix_open_linked"
 q = "quickfix_close"
+
+[keys.linked]
+"<CR>" = "linked_open_file"
+"]]" = "linked_next_section"
+"[[" = "linked_prev_section"
 
 [keys.finder]
 C-q = "finder_send_to_quickfix"

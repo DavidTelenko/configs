@@ -12,6 +12,8 @@ imports = [
 [editor]
 show_line_numbers = true
 relative_line_numbers = false
+linked_line_numbers = false
+linked_relative_line_numbers = false
 show_signcolumn = true
 nerd_font = true
 scrolloff = 8

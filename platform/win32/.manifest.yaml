@@ -8,6 +8,8 @@ shell: [powershell, -NoProfile, -Command]
 path: [~/scoop/shims, ~/.cargo/bin]
 config: ~/AppData/Roaming
 bin: ~/.local/bin
+bin_shim:
+  nu: 'nu "{source}" %*'
 
 systems:
   windows:

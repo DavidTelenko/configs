@@ -52,6 +52,17 @@
       },
       "uniqueItems": true
     },
+    "bin_shim": {
+      "description": "Windows-only mapping of script extension to command template written into a `<stem>.cmd` shim in `bin` instead of linking the script. `{source}` is replaced with the absolute path to the script (e.g. `nu: 'nu \"{source}\" %*'`).",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^\\.?[^.]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/command"
+      }
+    },
     "systems": {
       "description": "Supported systems. With several systems the current one is detected from `ID` / `ID_LIKE` in `/etc/os-release`.",
       "type": "object",
@@ -554,7 +565,7 @@
       "additionalProperties": false,
       "properties": {
         "scripts": {
-          "description": "Files or directories relative to the manifest, every file is linked into `bin` under its own name, without extensions listed in `bin_strip`.",
+          "description": "Files or directories relative to the manifest, every file is linked into `bin` under its own name, without extensions listed in `bin_strip`, or written as a `<stem>.cmd` shim when its extension matches `bin_shim`.",
           "$ref": "#/definitions/stringOrList"
         },
         "registry": {
@@ -602,6 +613,9 @@
     }
   },
   "then": {
+    "not": {
+      "required": ["bin_shim"]
+    },
     "properties": {
       "tweaks": {
         "not": {

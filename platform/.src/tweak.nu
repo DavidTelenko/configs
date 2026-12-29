@@ -245,20 +245,25 @@ export def expand [ctx: record, selectors: list<string>]: nothing -> list<record
   let bin = $ctx.manifest.bin? | default "" | path expand --no-symlink | to-native $ctx
   let placeholders = {repo: $repo, dir: $ctx.dir, bin: $bin}
   let strip = $ctx.manifest.bin_strip? | default [] | each { str trim --left --char '.' }
+  let shims = $ctx.manifest.bin_shim? | default {} | transpose ext cmd | reduce --fold {} {|it, acc|
+    $acc | upsert ($it.ext | str trim --left --char '.') $it.cmd
+  }
 
   let scripts = $tweaks.scripts? | as-list | each {|path|
     let source = $ctx.dir | path join $path | path expand --no-symlink
     if ($source | path type) == "dir" { ls $source | where type != dir | get name } else { [$source] }
   } | flatten | each {|source|
     let parts = $source | path parse
-    if $ctx.platform == "windows" and $parts.extension == "nu" {
+    let native_source = $source | to-native $ctx
+    let shim = $shims | get -o $parts.extension
+    if $shim != null {
       let target = $bin | path join $"($parts.stem).cmd" | to-native $ctx
-      let content = $"@echo off\r\nnu \"($source | to-native $ctx)\" %*\r\n"
-      entries make scripts write {label: $target, target: $target, content: $content}
+      let line = $shim | fill {source: $native_source}
+      entries make scripts write {label: $target, target: $target, content: $"@echo off\r\n($line)\r\n"}
     } else {
       let name = if $parts.extension in $strip { $parts.stem } else { $source | path basename }
       let target = $bin | path join $name | to-native $ctx
-      entries make scripts link {label: $target, source: ($source | to-native $ctx), target: $target}
+      entries make scripts link {label: $target, source: $native_source, target: $target}
     }
   }
   let registry = $tweaks.registry? | default {} | transpose name spec | each {|tweak|

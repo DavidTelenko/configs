@@ -1,6 +1,6 @@
 # Manifest discovery, OS/system detection, validation, and environment activation.
 
-use util.nu [platform_dir as-list is-list is-string run-shell unknown-fields print-errors]
+use util.nu [platform_dir as-list is-record is-list is-string run-shell unknown-fields validate-command print-errors]
 use install.nu
 use mount.nu
 use tweak.nu
@@ -8,7 +8,7 @@ use tweak.nu
 # Manifest folder per `$nu.os-info.name`.
 const manifest_dirs = {linux: linux, macos: darwin, windows: win32}
 const platforms = [linux windows macos]
-const manifest_fields = [platform shell prepare path config bin bin_strip systems managers packages mounts tweaks]
+const manifest_fields = [platform shell prepare path config bin bin_strip bin_shim systems managers packages mounts tweaks]
 
 def os-release []: nothing -> record {
   if not ("/etc/os-release" | path exists) {
@@ -58,6 +58,22 @@ def validate [manifest: record, dir: string]: nothing -> list<string> {
   let strip = $manifest.bin_strip?
   if $strip != null and (not ($strip | is-list) or not ($strip | all {|ext| ($ext | is-string) and ($ext | str trim --left --char '.' | is-not-empty) })) {
     $errors = $errors | append "bin_strip: expected a list of extensions"
+  }
+  let shim = $manifest.bin_shim?
+  if $shim != null {
+    if $manifest.platform? != "windows" {
+      $errors = $errors | append "bin_shim: only supported on windows"
+    }
+    if not ($shim | is-record) or ($shim | is-empty) {
+      $errors = $errors | append "bin_shim: expected a non-empty mapping of extensions to commands"
+    } else {
+      for entry in ($shim | transpose ext cmd) {
+        if ($entry.ext | str trim --left --char '.' | is-empty) or ($entry.ext | str trim --left --char '.' | str contains '.') {
+          $errors = $errors | append $"bin_shim.($entry.ext): expected a single file extension"
+        }
+        $errors = $errors ++ (validate-command $"bin_shim.($entry.ext)" $entry.cmd)
+      }
+    }
   }
 
   for system in ($manifest.systems? | default {} | transpose name spec) {

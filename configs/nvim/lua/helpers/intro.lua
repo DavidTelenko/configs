@@ -120,11 +120,13 @@ end
 function M.build_menu_lines(opts)
   opts = opts or {}
   local sections = resolve_sections(opts.sections)
+  local sep = opts.separator
+  ---@type string?
   local sep_text = DEFAULT_SEPARATOR
-  if opts.separator == false then
+  if sep == false then
     sep_text = nil
-  elseif type(opts.separator) == 'string' then
-    sep_text = opts.separator
+  elseif type(sep) == 'string' then
+    sep_text = sep
   end
 
   ---@type AsciiAnimVirtLine[]

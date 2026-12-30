@@ -3,6 +3,7 @@ return {
   enabled = false,
   keys = { { '<leader>cv', desc = 'Toggle csv view' } },
   ---@module "csvview"
+  ---@diagnostic disable-next-line: undefined-doc-name
   ---@type CsvView.Options
   opts = {
     parser = { comments = { '#', '//' }, delimiter = ',' },

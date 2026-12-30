@@ -1,7 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
   "runtime.version": "LuaJIT",
-  "runtime.path": ["lua/?.lua", "lua/?/init.lua"],
+  "runtime.path": ["lua/?.lua", "lua/?/init.lua", "?.lua", "?/init.lua"],
+  "runtime.pathStrict": true,
   "diagnostics.disable": ["missing-fields", "unused-function"],
   "hint.enable": true,
   "telemetry.enable": false,
@@ -9,15 +10,6 @@
   "workspace.library": [
     "~/.local/share/lua-types/nvim/lua",
     "${3rd}/luv/library",
-    "~/.local/share/lua-types/nvim/lazy/lazy.nvim/lua",
-    "~/.local/share/lua-types/nvim/lazy/mason.nvim/lua",
-    "~/.local/share/lua-types/nvim/lazy/mason-lspconfig.nvim/lua",
-    "~/.local/share/lua-types/nvim/lazy/conform.nvim/lua",
-    "~/.local/share/lua-types/nvim/lazy/diffview.nvim/lua",
-    "~/.local/share/lua-types/nvim/lazy/snacks.nvim/lua",
-    "~/.local/share/lua-types/nvim/lazy/quicker.nvim/lua",
-    "~/.local/share/lua-types/nvim/lazy/texel.nvim/lua",
-    "~/.local/share/lua-types/nvim/lazy/csvview.nvim/lua",
-    "~/.local/share/lua-types/nvim/lazy/nvim-lspconfig/lua"
+    "~/.local/share/lua-types/nvim/plugins"
   ]
 }

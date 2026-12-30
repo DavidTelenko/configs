@@ -93,3 +93,26 @@ vim.api.nvim_create_autocmd('User', {
     end
   end,
 })
+
+do -- Keep ~/.local/share/lua-types/nvim/plugins synced after Lazy plugin changes
+  local syncing_lua_types = false
+  vim.api.nvim_create_autocmd('User', {
+    desc = 'Refresh LuaLS merged plugin types after Lazy plugin operations',
+    group = vim.api.nvim_create_augroup('SyncLuaTypes', { clear = true }),
+    pattern = { 'LazyInstall', 'LazyClean', 'LazyUpdate', 'LazySync' },
+    callback = function()
+      if syncing_lua_types or vim.fn.executable 'lua-types' ~= 1 then
+        return
+      end
+      syncing_lua_types = true
+      vim.system({
+        'lua-types',
+        '--plugins',
+        '--lazy-dir',
+        vim.fn.stdpath 'data' .. '/lazy',
+      }, {}, function()
+        syncing_lua_types = false
+      end)
+    end,
+  })
+end

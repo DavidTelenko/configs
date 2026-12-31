@@ -217,7 +217,6 @@ alias patha = pc path add
 alias pathr = pc path remove
 alias pathls = pc path list
 
-# alias v = nvim .
 alias v = vee
 alias c = clear
 

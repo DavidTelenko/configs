@@ -122,7 +122,7 @@ config.keys = {
   {
     key = 'v',
     mods = 'CTRL|SHIFT',
-    action = keybinds.vim_scrollback,
+    action = act.DisableDefaultAssignment,
   },
   {
     key = '!',

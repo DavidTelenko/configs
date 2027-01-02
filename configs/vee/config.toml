@@ -29,6 +29,7 @@ clipboard = "unnamedplus"
 undofile = true
 ignorecase = true
 smartcase = true
+hlsearch = false
 center_on_half_page_scroll = true
 
 [editor.virtual_text]

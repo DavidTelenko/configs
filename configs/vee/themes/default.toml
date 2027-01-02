@@ -10,6 +10,7 @@
 "ui.cursor.primary" = { fg = "bg", bg = "blue", modifiers = ["bold"] }
 "ui.cursor.secondary" = { fg = "bg", bg = "purple", modifiers = ["bold"] }
 "ui.selection" = { bg = "selection" }
+"ui.search" = { bg = "#23434e" }
 
 "ui.statusline" = { fg = "fg", bg = "status_bg" }
 "ui.statusline.normal" = { fg = "bg", bg = "blue", modifiers = ["bold"] }

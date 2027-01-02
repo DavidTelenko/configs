@@ -14,6 +14,7 @@
   "bold",
 ] }
 "ui.selection" = { bg = "dark2" }
+"ui.search" = { bg = "dark2" }
 
 "ui.statusline" = { fg = "light3", bg = "bg" }
 "ui.statusline.normal" = { fg = "dark0", bg = "light2", modifiers = ["bold"] }

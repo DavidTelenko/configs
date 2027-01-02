@@ -9,6 +9,7 @@
 # the repo root, which are loaded by env.nu on startup.
 
 use ../dirs.nu [nushellDir rootDir]
+use ./envops.nu
 
 const env_file = [$rootDir, '.env'] | path join
 const path_file = [$rootDir, '.path'] | path join
@@ -557,7 +558,11 @@ export def --env "path add" [path: string] {
     print $"(ansi red)Path already present(ansi reset)"
   }
 
-  set_session_paths (session_paths | append $path | uniq)
+  if $nu.os-info.name == 'windows' {
+    set_session_paths (session_paths | append $path | uniq)
+  } else {
+    envops sync-user-path --force
+  }
 }
 
 # Removes value from PATH env variable permanently and from the current session
@@ -568,6 +573,10 @@ export def --env "path remove" [path: string] {
     print $"(ansi green)Path successfully removed(ansi reset)"
   } else {
     print $"(ansi red)Path not present(ansi reset)"
+  }
+
+  if $nu.os-info.name != 'windows' {
+    envops sync-user-path
   }
 
   set_session_paths (session_paths | where { (normalize_path $in) != $path })

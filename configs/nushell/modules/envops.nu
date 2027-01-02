@@ -110,12 +110,64 @@ export def user-env [root?: string] {
   [$base '.env'] | path join | parse-env $in
 }
 
+def current-path-list [] {
+  let val = ($env.PATH? | default [])
+  if ($val | describe) =~ '^list' {
+    $val
+  } else {
+    $val | split row (char esep) | where $it != ''
+  }
+}
+
+def normalize-path [path: string] {
+  let trimmed = ($path | str trim)
+  if ($trimmed | is-empty) {
+    return ''
+  }
+
+  let expanded = if (
+    ($trimmed == '~')
+    or ($trimmed =~ '^~[/\\]')
+    or ($trimmed =~ '^[/\\]')
+    or ($trimmed =~ '^[A-Za-z]:[/\\]')
+  ) {
+    $trimmed | path expand --no-symlink
+  } else {
+    $trimmed
+  }
+
+  if ($expanded != '/') and ($expanded !~ '^[A-Za-z]:[/\\]$') {
+    $expanded | str trim --right --char (char path_sep)
+  } else {
+    $expanded
+  }
+}
+
+def path-key [path: string] {
+  let normalized = (normalize-path $path)
+  if $nu.os-info.family == 'windows' {
+    $normalized | str downcase
+  } else {
+    $normalized
+  }
+}
+
+def uniq-paths [paths: list<string>] {
+  $paths
+  | each { |p| { key: (path-key $p), val: $p } }
+  | uniq-by key
+  | get val
+}
+
 # Load machine-local user .path file (git ignored).
 export def user-path [root?: string] {
   let base = (resolve-user-root $root)
   let path_file = ([$base '.path'] | path join)
   if (is-env-file $path_file) {
-    read-lines $path_file | str trim | where $it != ''
+    read-lines $path_file
+    | each { |line| normalize-path $line }
+    | where $it != ''
+    | uniq-paths $in
   } else {
     []
   }
@@ -254,6 +306,80 @@ export def --env sync-user-env [
   }
 }
 
+# Mount or reload user .path entries into $env.PATH without an overlay.
+# Tracks paths it added so removed entries are dropped on reload without
+# touching pre-existing or manually added PATH entries.
+export def --env sync-user-path [
+  root?: string
+  --force
+] {
+  let base = (resolve-user-root $root)
+  let path_file = ([$base '.path'] | path join | path expand)
+  let new_hash = (file-hash $path_file)
+  let initialized = ($env.__ENVOPS_USER_PATH_STATE? != null)
+  let state = ($env.__ENVOPS_USER_PATH_STATE? | default {
+    path: $path_file
+    hash: null
+    paths: []
+    deferred: false
+  })
+
+  let unchanged = (
+    $initialized
+    and (not $force)
+    and ($state.path == $path_file)
+    and ($state.hash == $new_hash)
+    and (not ($state.deferred? | default false))
+  )
+  if $unchanged {
+    return
+  }
+
+  let local_keys = if (is-local-overlay-active) {
+    $env.__ENVOPS_LOCAL_STATE?.keys? | default []
+  } else {
+    []
+  }
+  let path_shadowed = ($local_keys | any { ($in | str downcase) == 'path' })
+  if $path_shadowed {
+    $env.__ENVOPS_USER_PATH_STATE = ($state | upsert deferred true)
+    return
+  }
+
+  let new_paths = (user-path $base)
+  let new_keys = ($new_paths | each { |p| path-key $p })
+  let old_owned = ($state.paths? | default [])
+  let old_owned_keys = ($old_owned | each { |p| path-key $p })
+
+  let removed_keys = ($old_owned_keys | where { |k| $k not-in $new_keys })
+
+  mut updated = (
+    current-path-list
+    | where { |p| (path-key $p) not-in $removed_keys }
+  )
+  mut existing_keys = ($updated | each { |p| path-key $p })
+
+  mut next_owned = ($old_owned | where { |p| (path-key $p) in $new_keys })
+
+  for entry in $new_paths {
+    let key = (path-key $entry)
+    if $key not-in $existing_keys {
+      $updated = ($updated | append $entry)
+      $existing_keys = ($existing_keys | append $key)
+      $next_owned = ($next_owned | append $entry)
+    }
+  }
+
+  $env.PATH = $updated
+
+  $env.__ENVOPS_USER_PATH_STATE = {
+    path: $path_file
+    hash: $new_hash
+    paths: (uniq-paths $next_owned)
+    deferred: false
+  }
+}
+
 # True when the local-env overlay is active and needs to be hidden (left dir or files changed).
 export def local-needs-hide [
   dir?: string
@@ -339,13 +465,18 @@ export def --env clear-local-state [] {
   }
 }
 
-# Inspect current envops state for user-env and local-env.
+# Inspect current envops state for user-env, user-path, and local-env.
 export def status [] {
   {
     user_env: {
       path: ($env.__ENVOPS_USER_STATE?.path? | default ([(resolve-user-root) '.env'] | path join))
       loaded: ($env.__ENVOPS_USER_STATE?.hash? != null)
       keys: ($env.__ENVOPS_USER_STATE?.keys? | default [])
+    }
+    user_path: {
+      path: ($env.__ENVOPS_USER_PATH_STATE?.path? | default ([(resolve-user-root) '.path'] | path join))
+      loaded: ($env.__ENVOPS_USER_PATH_STATE?.hash? != null)
+      paths: ($env.__ENVOPS_USER_PATH_STATE?.paths? | default [])
     }
     local_env: {
       overlay: $LOCAL_ENV_OVERLAY
@@ -382,13 +513,17 @@ export def --env install-hooks [root?: string] {
     | upsert hooks.env_change.PWD { default [] }
   )
 
-  let hide_code = $"let __envops_keep = \(envops local-keep-env\); overlay hide ($LOCAL_ENV_OVERLAY) --keep-custom --keep-env $__envops_keep; envops clear-local-state; envops sync-user-env"
+  let hide_code = $"let __envops_keep = \(envops local-keep-env\); overlay hide ($LOCAL_ENV_OVERLAY) --keep-custom --keep-env $__envops_keep; envops clear-local-state; envops sync-user-env; envops sync-user-path"
   let mount_code = $"module __envops_local_overlay { export-env {} }; overlay use --reload __envops_local_overlay as ($LOCAL_ENV_OVERLAY); envops apply-local-env"
 
   let sync_hooks = [
     {
       condition: {|| true }
       code: "envops sync-user-env"
+    }
+    {
+      condition: {|| true }
+      code: "envops sync-user-path"
     }
     {
       condition: {|| local-needs-hide }

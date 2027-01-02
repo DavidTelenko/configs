@@ -157,17 +157,16 @@ if not (is-windows) {
     [$env.HOME .spicetify]
     [$env.HOME go bin]
   ] | each { path join }
-
-  $env.PATH ++= (envops user-path)
 }
 
 if (is-windows) {
   $env.TERM = 'xterm-256color'
   $env.Path = ($env.Path | split row (char esep)
-    # | prepend (read-lines '.path')
     | uniq
   )
 }
+
+envops sync-user-path
 
 try-init vivid {
   $env.LS_COLORS = (vivid generate gruvbox-dark-soft | str trim)

@@ -10,6 +10,13 @@ Environment loading and live reloading are handled by [`modules/envops.nu`](./mo
 - Automatically reloads silently on `pre_prompt` and `pre_execution` whenever `<repo-root>/.env` changes (including edits made in another terminal or via `pc env add/remove`).
 - Tracks keys it owns and their previous values so keys deleted from `<repo-root>/.env` are unset (or restored to their pre-existing value) on reload.
 
+### `user-path` (global, no overlay)
+
+- Loads machine-local path entries from `<repo-root>/.path` (e.g. `~/.configs/.path`) into `$env.PATH` on shell startup.
+- Automatically reloads silently on `pre_prompt` and `pre_execution` whenever `<repo-root>/.path` changes (including edits made in another terminal or via `pc path add/remove`).
+- Tracks paths it added so entries removed from `<repo-root>/.path` are dropped from `$env.PATH` on reload without touching pre-existing or manually added PATH entries.
+- Defers syncing while a `local-env` overlay overrides `PATH`, then applies pending `.path` changes once the overlay hides.
+
 ### `local-env` (`local-env` overlay)
 
 - Automatically mounts project `.env` files into a dedicated Nushell overlay named `local-env` (similar to `uv`/virtualenv overlays).
@@ -32,16 +39,18 @@ envops status
 # List .env files discovered for the current directory (or a given path)
 envops local-env-files
 
-# Preview parsed variables without modifying $env
+# Preview parsed variables and paths without modifying $env
 envops local-env
 envops user-env
+envops user-path
 envops parse-env path/to/.env
 
 # List active Nushell overlays (check for `local-env`)
 overlay list
 
-# Force-sync user-env or reinstall hooks (idempotent)
+# Force-sync user-env / user-path or reinstall hooks (idempotent)
 envops sync-user-env --force
+envops sync-user-path --force
 envops install-hooks
 ```
 
